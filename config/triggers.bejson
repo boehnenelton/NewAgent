@@ -1,0 +1,559 @@
+{
+  "Format": "BEJSON",
+  "Format_Version": "104a",
+  "Format_Creator": "Elton Boehnen",
+  "Records_Type": [
+    "Trigger"
+  ],
+  "Fields": [
+    {
+      "name": "keyword",
+      "type": "string"
+    },
+    {
+      "name": "context_path",
+      "type": "string"
+    },
+    {
+      "name": "cooldown_seconds",
+      "type": "integer"
+    }
+  ],
+  "Values": [
+    [
+      "report",
+      "report_tool.md",
+      900
+    ],
+    [
+      "write a report",
+      "report_tool.md",
+      900
+    ],
+    [
+      "task",
+      "checklist_tool.md",
+      900
+    ],
+    [
+      "plan",
+      "checklist_tool.md",
+      900
+    ],
+    [
+      "project",
+      "project_tracker.md",
+      900
+    ],
+    [
+      "behtml",
+      "kb://behtml_1",
+      600
+    ],
+    [
+      "behtml",
+      "kb://behtml_2",
+      600
+    ],
+    [
+      "behtml",
+      "kb://behtml_3",
+      600
+    ],
+    [
+      "behtml",
+      "kb://behtml_4",
+      600
+    ],
+    [
+      "behtml",
+      "kb://behtml_5",
+      600
+    ],
+    [
+      "behtml",
+      "kb://behtml_6",
+      600
+    ],
+    [
+      "behtml",
+      "kb://behtml_7",
+      600
+    ],
+    [
+      "behtml",
+      "kb://behtml_8",
+      600
+    ],
+    [
+      "behtml",
+      "kb://behtml_9",
+      600
+    ],
+    [
+      "behtml",
+      "kb://behtml_10",
+      600
+    ],
+    [
+      "behtml",
+      "kb://behtml_11",
+      600
+    ],
+    [
+      "behtml",
+      "kb://behtml_12",
+      600
+    ],
+    [
+      "book writer",
+      "kb://bookwriter_1",
+      900
+    ],
+    [
+      "book writer",
+      "kb://bookwriter_2",
+      900
+    ],
+    [
+      "book writer",
+      "kb://bookwriter_3",
+      900
+    ],
+    [
+      "book writer",
+      "kb://bookwriter_4",
+      900
+    ],
+    [
+      "book writer",
+      "kb://bookwriter_5",
+      900
+    ],
+    [
+      "book writer",
+      "kb://bookwriter_6",
+      900
+    ],
+    [
+      "bejson",
+      "kb://bejson_core_1",
+      900
+    ],
+    [
+      "bejson",
+      "kb://bejson_core_2",
+      900
+    ],
+    [
+      "bejson",
+      "kb://bejson_core_3",
+      900
+    ],
+    [
+      "bejson",
+      "kb://bejson_core_4",
+      900
+    ],
+    [
+      "bejson",
+      "kb://bejson_core_5",
+      900
+    ],
+    [
+      "bejson",
+      "kb://bejson_core_6",
+      900
+    ],
+    [
+      "bejson",
+      "kb://bejson_core_7",
+      900
+    ],
+    [
+      "bejson",
+      "kb://bejson_core_8",
+      900
+    ],
+    [
+      "104",
+      "kb://bejson_core_2",
+      900
+    ],
+    [
+      "104a",
+      "kb://bejson_core_3",
+      900
+    ],
+    [
+      "104db",
+      "kb://bejson_core_4",
+      900
+    ],
+    [
+      "mfdb",
+      "kb://bejson_core_5",
+      900
+    ],
+    [
+      "mfdb",
+      "kb://bejson_core_6",
+      900
+    ],
+    [
+      "mfdb",
+      "kb://bejson_core_7",
+      900
+    ],
+    [
+      "nested bejson",
+      "kb://nested_1",
+      900
+    ],
+    [
+      "104 nesting",
+      "kb://nested_1",
+      900
+    ],
+    [
+      "diagrams",
+      "kb://diagrams_1",
+      900
+    ],
+    [
+      "diagrams",
+      "kb://diagrams_2",
+      900
+    ],
+    [
+      "behtml library",
+      "kb://behtml_lib_1",
+      900
+    ],
+    [
+      "behtml library",
+      "kb://behtml_lib_2",
+      900
+    ],
+    [
+      "behtml core",
+      "kb://behtml_lib_1",
+      900
+    ],
+    [
+      "behtml validator",
+      "kb://behtml_lib_2",
+      900
+    ],
+    [
+      "mfdb",
+      "kb://bejson_core_9",
+      900
+    ],
+    [
+      "z layer",
+      "kb://behtml_13",
+      600
+    ],
+    [
+      "z_layer",
+      "kb://behtml_13",
+      600
+    ],
+    [
+      "behtml layer",
+      "kb://behtml_13",
+      600
+    ],
+    [
+      "behtml",
+      "kb://behtml_13",
+      600
+    ],
+    [
+      "mfdb-132",
+      "kb://mfdb132_1",
+      900
+    ],
+    [
+      "mfdb132",
+      "kb://mfdb132_1",
+      900
+    ],
+    [
+      "chunked-104a",
+      "kb://mfdb132_1",
+      900
+    ],
+    [
+      "mfdb",
+      "kb://mfdb132_1",
+      900
+    ],
+    [
+      "field map",
+      "kb://field_map_1",
+      900
+    ],
+    [
+      "field_map",
+      "kb://field_map_1",
+      900
+    ],
+    [
+      "positional integrity",
+      "kb://field_map_1",
+      900
+    ],
+    [
+      "bejson",
+      "kb://field_map_1",
+      900
+    ],
+    [
+      "core library",
+      "kb://core_lib_1",
+      900
+    ],
+    [
+      "core family",
+      "kb://core_lib_1",
+      900
+    ],
+    [
+      "lib folder",
+      "kb://core_lib_2",
+      900
+    ],
+    [
+      "bootstrap",
+      "kb://core_lib_2",
+      900
+    ],
+    [
+      "tools_lib",
+      "kb://core_lib_2",
+      900
+    ],
+    [
+      "my environment",
+      "kb://environment_1",
+      900
+    ],
+    [
+      "my setup",
+      "kb://environment_1",
+      900
+    ],
+    [
+      "my device",
+      "kb://environment_1",
+      900
+    ],
+    [
+      "termux",
+      "kb://environment_1",
+      900
+    ],
+    [
+      "pydroid",
+      "kb://environment_1",
+      900
+    ],
+    [
+      "bejson 104 core",
+      "skill://bejson-104-core",
+      900
+    ],
+    [
+      "bejson 105 core",
+      "skill://bejson-105-core",
+      900
+    ],
+    [
+      "bejson validator",
+      "skill://bejson-104-validator",
+      900
+    ],
+    [
+      "behtml design",
+      "skill://behtml-design-preferences",
+      600
+    ],
+    [
+      "terminal cli",
+      "skill://design-terminal-cli",
+      900
+    ],
+    [
+      "terminal menu",
+      "skill://design-terminal-menu",
+      900
+    ],
+    [
+      "anti fluff",
+      "skill://anti-fluff-auditor",
+      900
+    ],
+    [
+      "download sweep",
+      "skill://file-archive-coordinator",
+      900
+    ],
+    [
+      "package release",
+      "skill://project-delivery-packager",
+      900
+    ],
+    [
+      "job workflow",
+      "skill://job-lifecycle-coordinator",
+      900
+    ],
+    [
+      "env definitions",
+      "skill://env-definitions-manager",
+      900
+    ],
+    [
+      "code chunking",
+      "skill://chunking-core",
+      900
+    ],
+    [
+      "skill catalog",
+      "skill://skill-ecosystem-cartographer",
+      900
+    ],
+    [
+      "newagent repo",
+      "repo://boehnenelton/NewAgent/master/README.md",
+      900
+    ],
+    [
+      "newagent readme",
+      "repo://boehnenelton/NewAgent/master/README.md",
+      900
+    ],
+    [
+      "repo url",
+      "https://raw.githubusercontent.com/boehnenelton/NewAgent/master/README.md",
+      900
+    ],
+    [
+      "bejson create",
+      "bejson_tool.md",
+      600
+    ],
+    [
+      "bejson fields",
+      "bejson_tool.md",
+      600
+    ],
+    [
+      "bejson columns",
+      "bejson_tool.md",
+      600
+    ],
+    [
+      "bejson crud",
+      "bejson_tool.md",
+      600
+    ],
+    [
+      "init",
+      "init_tool.md",
+      600
+    ],
+    [
+      "ground rules",
+      "init_tool.md",
+      600
+    ],
+    [
+      "project purpose",
+      "init_tool.md",
+      600
+    ],
+    [
+      "context_set",
+      "init_tool.md",
+      600
+    ],
+    [
+      "find files",
+      "search_tool.md",
+      600
+    ],
+    [
+      "search text",
+      "search_tool.md",
+      600
+    ],
+    [
+      "fuzzy find",
+      "search_tool.md",
+      600
+    ],
+    [
+      "tree view",
+      "search_tool.md",
+      600
+    ],
+    [
+      "read file",
+      "file_ops_tool.md",
+      600
+    ],
+    [
+      "write file",
+      "file_ops_tool.md",
+      600
+    ],
+    [
+      "edit file",
+      "file_ops_tool.md",
+      600
+    ],
+    [
+      "diff file",
+      "file_ops_tool.md",
+      600
+    ],
+    [
+      "checkpoint",
+      "checkpoint_tool.md",
+      600
+    ],
+    [
+      "restore file",
+      "checkpoint_tool.md",
+      600
+    ],
+    [
+      "agy skill",
+      "agy_skill_tool.md",
+      600
+    ],
+    [
+      "subagent",
+      "subagent_tool.md",
+      600
+    ],
+    [
+      "webagent",
+      "webagent_tool.md",
+      600
+    ],
+    [
+      "speak",
+      "speech_tool.md",
+      600
+    ],
+    [
+      "tts",
+      "speech_tool.md",
+      600
+    ]
+  ]
+}

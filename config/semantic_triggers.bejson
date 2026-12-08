@@ -1,0 +1,212 @@
+{
+  "Format": "BEJSON",
+  "Format_Version": "104a",
+  "Format_Creator": "Elton Boehnen",
+  "Records_Type": [
+    "SemanticTrigger"
+  ],
+  "Fields": [
+    {
+      "name": "trigger_name",
+      "type": "string"
+    },
+    {
+      "name": "semantic_conditions",
+      "type": "string"
+    },
+    {
+      "name": "negative_conditions",
+      "type": "string"
+    },
+    {
+      "name": "triggered_action",
+      "type": "string"
+    },
+    {
+      "name": "cooldown_seconds",
+      "type": "integer"
+    },
+    {
+      "name": "priority",
+      "type": "integer"
+    }
+  ],
+  "Values": [
+    [
+      "BEJSON 104 Validation",
+      "validate|validator|104 validate|schema check|verify bejson|104 schema",
+      "delete|remove|uninstall|html|behtml",
+      "skill:///data/data/com.termux/files/home/.gemini/config/skills/bejson-104-validator",
+      900,
+      1
+    ],
+    [
+      "BEHTML Design Preferences",
+      "behtml|html layout|design tokens|tri-color|becss|spatial layout|8-lane",
+      "delete|remove|uninstall|bejson crud|104 schema|terminal cli",
+      "skill:///data/data/com.termux/files/home/.gemini/config/skills/behtml-design-preferences",
+      600,
+      2
+    ],
+    [
+      "Anti-Fluff Auditor",
+      "fluff|marketing|buzzword|hype|audit label|purpose law|slogans|metaphor",
+      "create fluff|write marketing|generate slogan|bejson|behtml",
+      "skill:///data/data/com.termux/files/home/.gemini/config/skills/anti-fluff-auditor",
+      900,
+      1
+    ],
+    [
+      "BEJSON Schema Validation",
+      "validate bejson|schema validator|verify schema|bejson validate|format check",
+      "delete|remove|html|behtml|terminal",
+      "skill:///data/data/com.termux/files/home/.gemini/config/skills/bejson-schema-validator",
+      900,
+      2
+    ],
+    [
+      "Terminal CLI Design",
+      "terminal|cli design|tui|menu design|ansi|49-column|mobile portrait",
+      "html|web|behtml|flask|browser",
+      "skill:///data/data/com.termux/files/home/.gemini/config/skills/design-terminal-cli",
+      900,
+      2
+    ],
+    [
+      "BEJSON 104 Core CRUD",
+      "bejson|104|create bejson|read bejson|field map|104a|104db|bejson crud",
+      "105|uuid|delete format|html|behtml|terminal",
+      "skill:///data/data/com.termux/files/home/.gemini/config/skills/bejson-104-core",
+      900,
+      1
+    ],
+    [
+      "BEJSON 105 Core CRUD",
+      "105|105a|105db|uuid|integrity era|bejson 105",
+      "104|foundational|html|behtml|terminal",
+      "skill:///data/data/com.termux/files/home/.gemini/config/skills/bejson-105-core",
+      900,
+      1
+    ],
+    [
+      "MFDB Multi-File Database",
+      "mfdb|multi-file database|mfdb-132|entity table|manifest|mfdb core",
+      "single file|html|behtml|terminal|cli",
+      "skill:///data/data/com.termux/files/home/.gemini/config/skills/mfdb-104-core",
+      900,
+      2
+    ],
+    [
+      "Web Framework Architecture",
+      "flask|web app|routing|server|endpoint|web framework|client server",
+      "terminal|cli|tui|bejson crud|validate",
+      "skill:///data/data/com.termux/files/home/.gemini/config/skills/web-framework-architect",
+      900,
+      2
+    ],
+    [
+      "File Archive Coordinator",
+      "download|sweep|archive|duplicate|sort version|prune|clean downloads",
+      "bejson|html|behtml|terminal|flask",
+      "skill:///data/data/com.termux/files/home/.gemini/config/skills/file-archive-coordinator",
+      900,
+      3
+    ],
+    [
+      "Persistent Task Checklist",
+      "checklist|task list|tasks|todo|action items|plan steps|multi-step|check off",
+      "uninstall|delete task tool|kill checklist",
+      "Context/Situational_Awareness/checklist_tool.md",
+      600,
+      1
+    ],
+    [
+      "HTML Report Generator",
+      "report|html report|write a report|summary document|executive summary|audit report",
+      "docx|slides|presentation|powerpoint",
+      "Context/Situational_Awareness/report_tool.md",
+      600,
+      1
+    ],
+    [
+      "Project Tracker & Versioning",
+      "project log|bump version|track project|project status|bejson_project|changelog",
+      "delete project|untrack",
+      "Context/Situational_Awareness/project_tracker.md",
+      600,
+      1
+    ],
+    [
+      "BEJSON Action Tags Tool",
+      "bejson create|bejson fields|bejson columns|add field|delete field|create record|delete record|set value|bejson table|bejson crud",
+      "sql|sqlite|mongo|mysql|postgres",
+      "Context/Situational_Awareness/bejson_tool.md",
+      600,
+      1
+    ],
+    [
+      "Project Init & Ground Rules",
+      "init|project init|ground rules|set rules|project purpose|context.bejson|context_set|scaffold init",
+      "delete rules|delete context",
+      "Context/Situational_Awareness/init_tool.md",
+      600,
+      1
+    ],
+    [
+      "Codebase Search & Inspection",
+      "find files|search text|fuzzy find|tree view|grep codebase|locate file|file tree|search code",
+      "delete search|remove find",
+      "Context/Situational_Awareness/search_tool.md",
+      600,
+      2
+    ],
+    [
+      "Native File Operations & Diff",
+      "read file|write file|edit file|diff file|copy file|delete file|file operations|file changes",
+      "unzip|git diff|tar",
+      "Context/Situational_Awareness/file_ops_tool.md",
+      600,
+      2
+    ],
+    [
+      "State Checkpoints & Backups",
+      "checkpoint|restore file|file backup|snapshot file|restore backup|rollback file",
+      "wipe backup|delete snapshot",
+      "Context/Situational_Awareness/checkpoint_tool.md",
+      600,
+      2
+    ],
+    [
+      "Antigravity Skills Invocation",
+      "agy skill|run skill|execute skill|read skill|list skills|antigravity skills|skill compatibility",
+      "disable skills|uninstall skill",
+      "Context/Situational_Awareness/agy_skill_tool.md",
+      600,
+      2
+    ],
+    [
+      "Subagent Delegation System",
+      "subagent|subagents|delegate task|parallel agent|subagent session|spawn agent",
+      "disable subagents|kill all subagents",
+      "Context/Situational_Awareness/subagent_tool.md",
+      600,
+      2
+    ],
+    [
+      "WebAgent Dashboard & Server",
+      "webagent|server manager|run flask|browser dashboard|start server|web tui",
+      "kill server|stop webagent",
+      "Context/Situational_Awareness/webagent_tool.md",
+      600,
+      2
+    ],
+    [
+      "Audio & Voice Output",
+      "speak|tts|voice output|say text|audio voice",
+      "mute|disable voice",
+      "Context/Situational_Awareness/speech_tool.md",
+      600,
+      3
+    ]
+  ]
+}
