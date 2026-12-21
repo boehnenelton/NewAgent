@@ -1,3 +1,4 @@
+- **Domains**: `[global, document, python, data_bejson, libraries_105]`
 
 # MD_TO_HTML CLI TOOL UPDATE 
 

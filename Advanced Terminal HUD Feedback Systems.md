@@ -1,4 +1,5 @@
 # Advanced Terminal HUD Design Methodologies
+- **Domains**: `[global, document, python, data_bejson, libraries_105]`
 ## Function-Based HUDs, Feedback Displays, and Producer Architectures in Python and Bash
 
 **Report Date:** 2026-11-30  
