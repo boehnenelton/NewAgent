@@ -1,3 +1,4 @@
+- **Domains**: `[global, document, python, data_bejson, libraries_105]`
 ## WebAgent & Server Lifecycle Manager
 
 Operate NewAgent's browser dashboard and TUI server manager:

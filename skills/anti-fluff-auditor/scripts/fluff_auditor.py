@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Domains: [global, python, data_bejson, libraries_105]
 """
 Name: fluff_auditor.py
 Description: CLI scanner enforcing Policy §2.7 & §3.7 Core Purpose Labeling Law.

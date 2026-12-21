@@ -1,3 +1,4 @@
+- **Domains**: `[global, document, python, data_bejson, libraries_105]`
 ## Antigravity (agy) Skills Compatibility Layer
 
 NewAgent can leverage installed Antigravity agent skills as alternative or complementary capabilities:

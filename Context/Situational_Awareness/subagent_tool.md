@@ -1,3 +1,4 @@
+- **Domains**: `[global, document, python, data_bejson, libraries_105]`
 ## Subagent Delegation System
 
 Delegate heavy, parallel, or specialized tasks to autonomous sub-agents:

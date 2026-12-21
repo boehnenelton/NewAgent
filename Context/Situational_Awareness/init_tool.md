@@ -1,3 +1,4 @@
+- **Domains**: `[global, document, python, data_bejson, libraries_105]`
 ## Project Context & Ground Rules Tool
 
 Whenever given a project's purpose, ground rules, architecture specifications, or persistent conventions, inject them into `context.bejson` so they survive across turns, sessions, and memory resets:

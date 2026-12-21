@@ -1,3 +1,4 @@
+# Domains: [global, python, data_bejson, libraries_105]
 """
 Name:           web_common.py
 Path:           web_routes/web_common.py

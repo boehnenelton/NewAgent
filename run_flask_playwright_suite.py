@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/python3
+# Domains: [global, python, data_bejson, libraries_105]
 """
 Script:         run_flask_playwright_suite.py
 Family:         NewAgent

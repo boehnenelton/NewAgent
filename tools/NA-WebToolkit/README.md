@@ -1,4 +1,5 @@
 # NA-WebToolkit Documentation
+- **Domains**: `[global, document, python, data_bejson, libraries_105]`
 **Author:** Elton Boehnen ([boehnenelton2024@gmail.com](mailto:boehnenelton2024@gmail.com))  
 **Website:** [boehnenelton2024.pages.dev](https://boehnenelton2024.pages.dev)  
 **Version:** 1.3.0  

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Domains: [global, python, data_bejson, libraries_105]
 """
 Name: validate_104_gate.py
 Description: Layer 2 deterministic stage-gate validator for Foundational Era BEJSON 104, 104a,

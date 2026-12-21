@@ -1,4 +1,5 @@
 # NewAgent Official Tooling System & Architecture Audit Report
+- **Domains**: `[global, document, python, data_bejson, libraries_105]`
 
 **Author:** Elton Boehnen · boehnenelton2024@gmail.com · boehnenelton2024.pages.dev · github.com/boehnenelton  
 **Date:** October 24, 2026  

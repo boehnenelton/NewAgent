@@ -1,4 +1,5 @@
 # Idea: Platform Detection Utility for Core Libraries
+- **Domains**: `[global, document, python, data_bejson, libraries_105]`
 **Status:** HYPOTHETICAL — idea only, not planned, not implemented.
 **Date:** 2026-08-05
 **Related:** docs/IDEAS_2026-08-05_gui_settings_launcher.md (the browser-open

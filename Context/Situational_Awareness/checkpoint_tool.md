@@ -1,3 +1,4 @@
+- **Domains**: `[global, document, python, data_bejson, libraries_105]`
 ## Checkpoint & State Rollback Tools
 
 Before making major refactorings or risky modifications, snapshot project state:

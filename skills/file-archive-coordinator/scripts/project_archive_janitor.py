@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Domains: [global, python, data_bejson, libraries_105]
 # ==============================================================================
 # Script Name: project_archive_janitor
 # Description: Layer 6 session initialization maintenance janitor sweeping

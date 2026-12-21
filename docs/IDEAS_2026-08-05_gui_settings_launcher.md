@@ -1,4 +1,5 @@
 # Idea: On-Demand GUI Settings Launcher
+- **Domains**: `[global, document, python, data_bejson, libraries_105]`
 **Status:** HYPOTHETICAL — idea only, not planned, not implemented.
 **Date:** 2026-08-05
 

@@ -1,4 +1,5 @@
 # Idea: Dynamic Priority-Based Context Budget Reallocation
+- **Domains**: `[global, document, python, data_bejson, libraries_105]`
 **Status:** HYPOTHETICAL / COMPLEX — explicitly deferred, not planned, not implemented.
 **Date:** 2026-08-05
 

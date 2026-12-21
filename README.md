@@ -1,4 +1,5 @@
 # NewAgent
+- **Domains**: `[global, document, python, data_bejson, libraries_105]`
 
 Ground-up, asynchronous AI coding assistant, autonomous task execution engine, and multi-interface orchestration platform featuring dual REST and Gemini Interactions API drivers, dynamic OpenRouter catalog discovery, subagent delegation, zero-leakage in-memory key resolution, BEJSON/MFDB local-first persistence, 57-column positional terminal user interfaces, and an offline web tooling suite.
 

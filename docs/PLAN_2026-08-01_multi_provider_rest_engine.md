@@ -1,4 +1,5 @@
 # Multi-Provider REST Engine: Implementation Plan
+- **Domains**: `[global, document, python, data_bejson, libraries_105]`
 ### Ollama, OpenRouter, Hugging Face alongside Gemini
 **Status:** PLAN ONLY — no code written. For review before implementation.
 **Author:** Claude, for Elton Boehnen

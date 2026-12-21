@@ -1,4 +1,5 @@
 # Banned Fluff Patterns & Core Purpose Labeling Taxonomy
+- **Domains**: `[global, document, python, data_bejson, libraries_105]`
 
 ## Overview
 This reference specifies the banned buzzword fluff, slogans, metaphor leaks, and implementation flexing prohibited under **Policy §2.7 & §3.7**.

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/python3
+# Domains: [global, python, data_bejson, libraries_105]
 """
 Name:         subagent_admin.py
 Family:       NewAgent (subagent family)

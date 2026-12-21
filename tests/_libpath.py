@@ -1,3 +1,4 @@
+# Domains: [global, python, data_bejson, libraries_105]
 """
 Name:           _libpath.py
 Description:    Puts lib/ on sys.path. Imported (for its side effect) by every

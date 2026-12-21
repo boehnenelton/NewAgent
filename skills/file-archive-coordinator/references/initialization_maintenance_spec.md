@@ -1,4 +1,5 @@
 # Initialization Maintenance & Project Archive Retention Specification
+- **Domains**: `[global, document, python, data_bejson, libraries_105]`
 
 * System: Layer 6 Workflow & Maintenance
 * Policy Grounding: GEMINI.md — Initialization Maintenance (§1.1, §3.1)

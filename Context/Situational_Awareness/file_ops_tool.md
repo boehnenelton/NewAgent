@@ -1,3 +1,4 @@
+- **Domains**: `[global, document, python, data_bejson, libraries_105]`
 ## Native File Operations Tools
 
 Prefer declarative action tags over raw shell redirection for precise diffing and backup protection:

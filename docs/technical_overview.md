@@ -1,4 +1,5 @@
 # Technical Overview — Sub-Agent Library Family
+- **Domains**: `[global, document, python, data_bejson, libraries_105]`
 
 Format: File_Name / Function_Name (var1, var2, var3)
 

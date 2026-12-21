@@ -1,3 +1,4 @@
+- **Domains**: `[global, document, python, data_bejson, libraries_105]`
 ## Codebase Search & Inspection Tools
 
 Use native declarative search tags to explore the directory structure and codebase without spawning noisy shell pipes:

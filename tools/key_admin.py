@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Domains: [global, python, data_bejson, libraries_105]
 """
 Name:           key_admin.py
 Description:    Key Admin CLI Tool for NewAgent. Lists active keys, usage stats, blocks, and ledger history.

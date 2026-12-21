@@ -1,4 +1,5 @@
 # Reference Specification: BEJSON 104 Error Codes & Validation Rules
+- **Domains**: `[global, document, python, data_bejson, libraries_105]`
 
 > **Parent Skill:** `bejson-104-validator` (Layer 2)  
 > **Source Authority:** `CRASH_COURSE_23_OFFICIAL.md`  

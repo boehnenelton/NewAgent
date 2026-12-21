@@ -1,4 +1,5 @@
 # Goal: Persistent task-checklist system, HTML report tool, project tracker tool, keyword-triggered tool docs
+- **Domains**: `[global, document, python, data_bejson, libraries_105]`
 
 - [ ] Task checklist BEJSON schema + 4 action tags (create/check/add/view)
 - [ ] Auto-cleanup: scan cwd for completed checklists >24h old on every cwd navigation, delete them

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Domains: [global, python, data_bejson, libraries_105]
 """
 CLI_Chunker.py
 Description:    BEJSON Project Chunker and Rebuilder.

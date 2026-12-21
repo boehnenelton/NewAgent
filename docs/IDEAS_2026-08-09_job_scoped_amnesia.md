@@ -1,4 +1,5 @@
 # Idea: Job-Scoped Amnesia/Rebirth for Focused Subagent/Job Execution
+- **Domains**: `[global, document, python, data_bejson, libraries_105]`
 **Status:** HYPOTHETICAL — idea only, not planned, not implemented.
 **Date:** 2026-08-09
 **Related:** lib_bejson_newagent_jobs.py (Job Creation System, pkg063-066),

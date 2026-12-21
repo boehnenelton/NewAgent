@@ -1,3 +1,4 @@
+# Domains: [global, python, data_bejson, libraries_105]
 """
 Library:         lib_bejson_AI_profile_parser_runtime.py
 Family:          AI

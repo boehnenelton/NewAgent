@@ -1,3 +1,4 @@
+# Domains: [global, python, data_bejson, libraries_105]
 """
 Name:           api_config_routes.py
 Path:           web_routes/api_config_routes.py

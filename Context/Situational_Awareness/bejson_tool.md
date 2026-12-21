@@ -1,3 +1,4 @@
+- **Domains**: `[global, document, python, data_bejson, libraries_105]`
 ## BEJSON Action Tags
 
 Use specialized BEJSON action tags instead of manual JSON file manipulation to guarantee O(1) field map integrity and valid schemas:

@@ -1,3 +1,4 @@
+# Domains: [global, python, data_bejson, libraries_105]
 """
 Name:           conftest.py
 Description:    Puts lib/ on sys.path for every test in this directory,

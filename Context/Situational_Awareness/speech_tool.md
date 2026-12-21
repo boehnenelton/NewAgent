@@ -1,3 +1,4 @@
+- **Domains**: `[global, document, python, data_bejson, libraries_105]`
 ## Audio & Voice Output Tool
 
 Send spoken voice notifications on Android Termux:

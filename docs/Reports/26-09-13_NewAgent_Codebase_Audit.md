@@ -1,4 +1,5 @@
 # NewAgent Codebase Audit — Efficiency, Standardization, Hardening, Refinement
+- **Domains**: `[global, document, python, data_bejson, libraries_105]`
 
 **Author:** Claude (Sonnet), for Elton Boehnen
 **Date:** 2026-09-13

@@ -1,3 +1,4 @@
+# Domains: [global, python, data_bejson, libraries_105]
 """
 Library:         lib_bejson_AI_ai_transcribe_http.py
 Family:          AI

@@ -1,3 +1,4 @@
+- **Domains**: `[global, document, python, data_bejson, libraries_105]`
 ## Persistent Checklist Tool
 
 For any multi-step job (more than a couple of steps), use a real persistent

@@ -1,3 +1,4 @@
+- **Domains**: `[global, document, python, data_bejson, libraries_105]`
 ## Project Tracker (.bejson_project.json)
 
 Every one of Elton's projects has a .bejson_project.json at its root — this

@@ -1,4 +1,5 @@
 # env_templates/
+- **Domains**: `[global, document, python, data_bejson, libraries_105]`
 
 Blank BEJSON 104a schema templates for the two-file env scheme, generated
 directly from the real on-device `secureenv_file.json` / `paths.json`

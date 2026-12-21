@@ -1,3 +1,4 @@
+# Domains: [global, python, data_bejson, libraries_105]
 """
 Name:           ui_routes.py
 Path:           web_routes/ui_routes.py
