@@ -17,12 +17,16 @@ Description:    Context Bubble pipeline (pkg015) — replaces the pkg014-removed
                 even sent to the compression call, so there's a structural
                 guarantee it can't be altered by a summarization mistake, not
                 just an instruction asking the model not to touch it.
-Version:        1.20.0
-Date:           2026-11-11
+Version:        1.21.0
+Date:           2026-12-21
 Author:         Elton Boehnen — boehnenelton2024@gmail.com
 RELATIONAL_ID:  833087a5-4830-4990-b9bf-130f217c4a40
+Domains:        [global, python, data_bejson, libraries_104]
 
 CHANGELOG:
+- 1.21.0 (2026-12-21): Raised semantic triggers awareness_budget_chars from
+  2000 to 4500 in assemble_bubble() so all 22 trigger definitions remain
+  visible without silent truncation (untruncated table is ~4312 chars).
 - 1.20.0 (2026-11-11): Context Keywords Optimization --
   extended resolve_context_target() to support skill:// and agy:// (direct
   skill chunking), repo:// (automatic raw GitHub repo resolution), and
@@ -1410,7 +1414,7 @@ def assemble_bubble(
                         user_msg,
                         p["semantic_triggers"],
                         cooldown_state,
-                        awareness_budget_chars=2000,
+                        awareness_budget_chars=4500,
                         action_budget_chars=max(2000, keyword_budget),
                         global_default_cooldown_seconds=constants.get("global_default_cooldown", 300),
                     )

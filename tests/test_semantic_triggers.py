@@ -433,6 +433,79 @@ def test_context_bubble_paths_includes_semantic_triggers():
     assert str(test_paths["semantic_triggers"]).endswith("semantic_triggers.bejson")
 
 
+# ── Test 12: Regression guards (word boundaries, cross-domain, deferred cooldown) ──
+
+def test_word_boundary_prevents_false_substring_matches():
+    """Short alphanumeric tokens must not match inside longer words or numbers."""
+    result_false = semantic_triggers.evaluate_semantic_conditions(
+        "check the initial definition of unit 1040",
+        "init|104|105",
+        "",
+    )
+    assert result_false["triggered"] is False
+    assert result_false["matched_positive"] == []
+
+    result_true = semantic_triggers.evaluate_semantic_conditions(
+        "run init for bejson 104",
+        "init|104|105",
+        "",
+    )
+    assert result_true["triggered"] is True
+    assert "init" in result_true["matched_positive"]
+    assert "104" in result_true["matched_positive"]
+
+
+def test_cross_domain_triggers_do_not_block_each_other():
+    """Real semantic_triggers.bejson must allow cross-domain prompts to fire together."""
+    triggers_path = PROJECT_ROOT / "config" / "semantic_triggers.bejson"
+    results = semantic_triggers.scan_semantic_triggers(
+        "convert BEJSON 104 to 105 in a terminal CLI and audit fluff in BEHTML",
+        triggers_path,
+        {},
+        time.time(),
+        300,
+        commit_cooldown=False,
+    )
+    fired_names = {entry["trigger_name"] for entry in results if entry["fired"]}
+    for expected_name in (
+        "BEJSON 104 Core CRUD",
+        "BEJSON 105 Core CRUD",
+        "Terminal CLI Design",
+        "Anti-Fluff Auditor",
+        "BEHTML Design Preferences",
+    ):
+        assert expected_name in fired_names, f"Expected {expected_name} to fire; got {fired_names}"
+
+
+def test_deferred_cooldown_not_committed_when_budget_exhausted(tmp_path):
+    """When build_semantic_triggers_context cannot inject a trigger, cooldown stays unset."""
+    skill_folder = _create_test_skill_folder(tmp_path)
+    triggers_bejson = _create_test_triggers_file(tmp_path, skill_path=str(skill_folder))
+    cooldown_state: dict[str, float] = {}
+
+    semantic_triggers.build_semantic_triggers_context(
+        "validate my bejson schema",
+        triggers_bejson,
+        cooldown_state,
+        awareness_budget_chars=4500,
+        action_budget_chars=50,
+        global_default_cooldown_seconds=300,
+    )
+    assert cooldown_state == {}
+
+
+def test_awareness_table_not_truncated_under_default_budget():
+    """All real triggers in semantic_triggers.bejson fit in the default awareness budget."""
+    triggers_path = PROJECT_ROOT / "config" / "semantic_triggers.bejson"
+    results = semantic_triggers.scan_semantic_triggers(
+        "hello world", triggers_path, {}, time.time(), 300, commit_cooldown=False
+    )
+    awareness_text, _ = semantic_triggers.build_conditions_awareness_section(
+        results, budget_chars=4500
+    )
+    assert "[truncated]" not in awareness_text
+
+
 # ── Test helpers ──────────────────────────────────────────────────────────
 
 def _create_test_skill_folder(base_tmp_path: Path) -> Path:

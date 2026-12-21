@@ -4,10 +4,10 @@
   "Format_Creator": "Elton Boehnen",
   "Project_Name": "NewAgent",
   "Project_Version": "4.1.0",
-  "Package_Version": 143,
+  "Package_Version": 145,
   "Project_GUID": "GUID_PLACEHOLDER",
-  "Versioned_UUID": "93fc57f2-224e-4b64-b0af-e55594d5a5d9",
-  "Project_Modified_Date": "2026-12-01T06:15:41Z",
+  "Versioned_UUID": "a930575f-fafc-41ca-9c55-d1831fe72213",
+  "Project_Modified_Date": "2026-12-21T00:12:53Z",
   "Project_Description": "Ground-up entirely new async agent terminal client with dual REST and Interactions engines.",
   "Schema_Version": "1.7.0",
   "Records_Type": [
@@ -357,6 +357,16 @@
       "v4.1.0 pkg143",
       "2026-12-01T06:15:41Z",
       "Hostile log & system audit + surgical remediation (logs/session_2026-11-29_02-08-13 & session_2026-11-30_18-49-54, server.log). (1) actions.py 2.11.0: balanced outer-tag depth tracking for write_file/edit_file/html_report* and Markdown fenced/inline code masking in parse_actions() -- stops premature </write_file> truncation (66-line truncation & SyntaxError) and live filesystem execution of doc tags; wired exec_denylist + confirmation_gate + dryrun_mode to exec_bg and dryrun_mode to mutating file ops; propagated [ERROR]/[BLOCKED]/[TIMEOUT] outputs to exit_code=1 so queue halt-on-error and 104db telemetry work; guarded tree_view depth int() parse. (2) engine_interactions.py 1.6.0: added store=True, Turn 1-only system_instruction, model-bound _prev_model chain reset, HTTP 404 stale-session recovery, gemini-3.8-flash -> gemini-3.6-flash 503/timeout failover, and secret redaction on error bodies. (3) engine_rest.py 1.27.0: raised health_check_ping timeout 15s -> 30s (configurable via health_check_timeout_seconds) and updated stale gemini-2.5-flash defaults to gemini-3.6-flash. (4) agent.py 4.0.1: reset turn_start_epoch_seconds after user input (fixes 126s-346s bogus duration_ms), guarded empty key_registry_instance.keys against ZeroDivisionError, normalized Gemini/OpenAI-compat token counts. (5) web_routes/security.py 2.0.1: guarded malformed IPv6 Host header '[' without ']' against ValueError 500. (6) session.py 2.11.0: added secret redaction to log_turn_relational() and update_last_bubble(), and deduplicated consecutive identical bubble_content (cutting ~49% transcript bloat). Verified with tests/test_hostile_audit_remediation_20261130.py (10/10 pass) + existing standalone tests."
+    ],
+    [
+      "v4.1.0 pkg144",
+      "2026-12-21T00:11:08Z",
+      "Semantic Triggers & Context Bubble remediation (resumed from 2026-12-18 stalled session): (1) lib_bejson_newagent_semantic_triggers.py 1.0.0 -> 1.1.0: added _phrase_matches_text() word-boundary matching for single alphanumeric tokens (prevents false matches like init->initial or 104->1040); replaced hardcoded /data/data/com.termux/files/home/.gemini paths with Path.home()/.gemini (POL-DEV-003); added commit_cooldown=True on scan_semantic_triggers() and deferred cooldown commit in build_semantic_triggers_context()/build_triggered_actions_section() so triggers skipped by budget or missing files are not locked out; raised default awareness_budget_chars 2000 -> 4500. (2) lib_bejson_newagent_context_bubble.py 1.20.0 -> 1.21.0: raised assemble_bubble() awareness_budget_chars 2000 -> 4500 so all 22 semantic triggers remain visible without truncation (~4208 chars). (3) config/semantic_triggers.bejson: narrowed mutually exclusive negative_conditions so cross-domain prompts (e.g. BEJSON 104 to 105 in terminal CLI, audit fluff in BEHTML) fire correctly, and tightened bare validate|validator positive condition in BEJSON 104 Validation. Verified: 43/43 pytest tests pass + 4 behavior assertions + validate_bejson clean."
+    ],
+    [
+      "v4.1.0 pkg145",
+      "2026-12-21T00:12:53Z",
+      "Trigger deduplication, regression tests, and promotion to NewAgent: (1) config/triggers.bejson: removed 28 redundant/noisy local-pointer rows already handled by semantic_triggers.bejson (107 -> 79 rows; all kb://, skill://, repo://, http(s):// entries preserved). (2) tests/test_semantic_triggers.py: added 4 permanent regression tests (word-boundary matching, cross-domain non-blocking, deferred cooldown on exhausted budget, untruncated awareness table under 4500 budget). (3) tests/test_keyword_skills_and_url_fetching.py: updated triggers.bejson row-count assertion >= 80 -> >= 70. (4) Promoted verified PKG 144+145 files from NewAgent_Clone to NewAgent."
     ]
   ],
   "Status": "Active",

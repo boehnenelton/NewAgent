@@ -29,13 +29,15 @@ Description:    Semantic Conditions Trigger Engine — replaces the flat keyword
                 system continues to operate independently. This module runs
                 alongside it as a parallel, higher-fidelity trigger layer.
 
-Version:        1.0.0
-Date:           2026-11-11
+Version:        1.1.0
+Date:           2026-12-21
 Author:         Elton Boehnen · boehnenelton2024@gmail.com · boehnenelton2024.pages.dev · github.com/boehnenelton
 RELATIONAL_ID:  a4d27f83-9c1e-4b8a-bf62-71e3a5d09c14
+Domains:        [global, python, data_bejson, libraries_104]
 """
 
 import logging
+import re
 import threading
 import time
 from pathlib import Path
@@ -46,7 +48,7 @@ from lib_bejson_Core_bejson_core import (
     bejson_core_get_field_map,
 )
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 RELATIONAL_ID = "a4d27f83-9c1e-4b8a-bf62-71e3a5d09c14"
 
 semantic_trigger_module_logger = logging.getLogger(__name__)
@@ -91,6 +93,21 @@ def _parse_pipe_separated_conditions(raw_conditions_text: str) -> list[str]:
     ]
 
 
+def _phrase_matches_text(phrase_lower: str, message_lower: str) -> bool:
+    """Match a condition phrase against lowercased message text.
+
+    Uses regex word boundaries for single alphanumeric tokens (e.g. 'init',
+    '104', '105', 'tts') so they do not falsely match substrings like
+    'initial', '1040', or 'definition'. Multi-word phrases and tokens with
+    punctuation use plain substring matching.
+    """
+    if not phrase_lower:
+        return False
+    if phrase_lower.isalnum() and " " not in phrase_lower:
+        return bool(re.search(rf"\b{re.escape(phrase_lower)}\b", message_lower))
+    return phrase_lower in message_lower
+
+
 def evaluate_semantic_conditions(
     user_message_text: str,
     semantic_conditions_raw: str,
@@ -112,11 +129,11 @@ def evaluate_semantic_conditions(
 
     matched_positive_phrases = [
         phrase for phrase in positive_phrase_list
-        if phrase in user_message_lower
+        if _phrase_matches_text(phrase, user_message_lower)
     ]
     matched_negative_phrases = [
         phrase for phrase in negative_phrase_list
-        if phrase in user_message_lower
+        if _phrase_matches_text(phrase, user_message_lower)
     ]
 
     is_triggered = bool(matched_positive_phrases) and not bool(matched_negative_phrases)
@@ -287,10 +304,11 @@ def resolve_triggered_action_path(
             return (root_dir / candidate_path).resolve()
 
         skill_name = target_path_str.strip("/")
+        home_dir = Path.home()
         candidate_directories = [
             root_dir / "skills" / skill_name,
-            Path("/data/data/com.termux/files/home/.gemini/config/skills") / skill_name,
-            Path("/data/data/com.termux/files/home/.gemini/antigravity-cli/builtin/skills") / skill_name,
+            home_dir / ".gemini" / "config" / "skills" / skill_name,
+            home_dir / ".gemini" / "antigravity-cli" / "builtin" / "skills" / skill_name,
         ]
         for candidate in candidate_directories:
             if candidate.is_dir():
@@ -332,6 +350,7 @@ def scan_semantic_triggers(
     cooldown_state: dict[str, float],
     now_timestamp: float,
     global_default_cooldown_seconds: int,
+    commit_cooldown: bool = True,
 ) -> list[dict[str, Any]]:
     """Scan semantic_triggers.bejson and evaluate conditions against user message.
 
@@ -345,7 +364,9 @@ def scan_semantic_triggers(
       - 'fired': bool — True if conditions met AND cooldown expired
 
     ALL triggers are returned (for conditions awareness display), with
-    'fired' indicating which ones actually activated.
+    'fired' indicating which ones actually activated. When commit_cooldown is
+    False, cooldown_state is checked but not mutated so callers can commit
+    cooldown only after content is actually injected.
     """
     if not semantic_triggers_path.exists():
         return []
@@ -400,7 +421,8 @@ def scan_semantic_triggers(
             cooldown_cache_key = f"semantic::{trigger_name_value}::{triggered_action_value}"
             last_fired_timestamp = cooldown_state.get(cooldown_cache_key, 0.0)
             if now_timestamp - last_fired_timestamp >= cooldown_seconds_value:
-                cooldown_state[cooldown_cache_key] = now_timestamp
+                if commit_cooldown:
+                    cooldown_state[cooldown_cache_key] = now_timestamp
                 trigger_fired = True
 
         all_trigger_results.append({
@@ -476,12 +498,16 @@ def build_conditions_awareness_section(
 def build_triggered_actions_section(
     all_trigger_results: list[dict[str, Any]],
     budget_chars: int = 4000,
+    cooldown_state: Optional[dict[str, float]] = None,
+    now_timestamp: Optional[float] = None,
 ) -> tuple[str, int]:
     """Build the skill-injection section for fired triggers ONLY.
 
     This section is ONLY injected when at least one trigger's conditions
     are met. It chunks and injects each fired trigger's skill folder
-    content into the context window.
+    content into the context window. When cooldown_state and now_timestamp
+    are provided, cooldown is committed only for triggers whose content is
+    actually injected.
 
     Returns (section_text, chars_used).
     """
@@ -526,6 +552,10 @@ def build_triggered_actions_section(
         injected_skill_content_blocks.append(full_injection_block)
         total_chars_used += len(full_injection_block)
 
+        if cooldown_state is not None and now_timestamp is not None:
+            cooldown_cache_key = f"semantic::{fired_trigger['trigger_name']}::{triggered_action_value}"
+            cooldown_state[cooldown_cache_key] = now_timestamp
+
     if not injected_skill_content_blocks:
         return "", 0
 
@@ -537,7 +567,7 @@ def build_semantic_triggers_context(
     user_message_text: str,
     semantic_triggers_path: Path,
     cooldown_state: dict[str, float],
-    awareness_budget_chars: int = 2000,
+    awareness_budget_chars: int = 4500,
     action_budget_chars: int = 4000,
     global_default_cooldown_seconds: int = 300,
 ) -> tuple[str, int, int]:
@@ -558,6 +588,7 @@ def build_semantic_triggers_context(
         cooldown_state,
         now_timestamp,
         global_default_cooldown_seconds,
+        commit_cooldown=False,
     )
 
     if not all_trigger_results:
@@ -568,7 +599,10 @@ def build_semantic_triggers_context(
     )
 
     actions_text, actions_chars_used = build_triggered_actions_section(
-        all_trigger_results, budget_chars=action_budget_chars,
+        all_trigger_results,
+        budget_chars=action_budget_chars,
+        cooldown_state=cooldown_state,
+        now_timestamp=now_timestamp,
     )
 
     section_parts = []

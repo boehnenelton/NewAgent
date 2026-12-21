@@ -37,7 +37,7 @@ def test_triggers_bejson_schema_valid_with_skill_and_repo_rows():
     doc = bejson_core.bejson_core_load_file(str(triggers_path))
     val_res = bejson_validator.validate_bejson(doc, is_file=False)
     assert val_res.valid, f"triggers.bejson invalid: {val_res.errors}"
-    assert len(doc.get("Values", [])) >= 80
+    assert len(doc.get("Values", [])) >= 70  # 107 -> 79 after deduplicating rows moved to semantic_triggers.bejson
 
 
 def test_resolve_repo_url_translation():

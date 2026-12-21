@@ -34,8 +34,8 @@
   "Values": [
     [
       "BEJSON 104 Validation",
-      "validate|validator|104 validate|schema check|verify bejson|104 schema",
-      "delete|remove|uninstall|html|behtml",
+      "validate bejson|bejson validator|104 validate|schema check|verify bejson|104 schema|validate schema",
+      "delete|remove|uninstall",
       "skill:///data/data/com.termux/files/home/.gemini/config/skills/bejson-104-validator",
       900,
       1
@@ -43,7 +43,7 @@
     [
       "BEHTML Design Preferences",
       "behtml|html layout|design tokens|tri-color|becss|spatial layout|8-lane",
-      "delete|remove|uninstall|bejson crud|104 schema|terminal cli",
+      "delete|remove|uninstall",
       "skill:///data/data/com.termux/files/home/.gemini/config/skills/behtml-design-preferences",
       600,
       2
@@ -51,7 +51,7 @@
     [
       "Anti-Fluff Auditor",
       "fluff|marketing|buzzword|hype|audit label|purpose law|slogans|metaphor",
-      "create fluff|write marketing|generate slogan|bejson|behtml",
+      "create fluff|write marketing|generate slogan",
       "skill:///data/data/com.termux/files/home/.gemini/config/skills/anti-fluff-auditor",
       900,
       1
@@ -59,7 +59,7 @@
     [
       "BEJSON Schema Validation",
       "validate bejson|schema validator|verify schema|bejson validate|format check",
-      "delete|remove|html|behtml|terminal",
+      "delete|remove|uninstall",
       "skill:///data/data/com.termux/files/home/.gemini/config/skills/bejson-schema-validator",
       900,
       2
@@ -67,7 +67,7 @@
     [
       "Terminal CLI Design",
       "terminal|cli design|tui|menu design|ansi|49-column|mobile portrait",
-      "html|web|behtml|flask|browser",
+      "delete|remove|uninstall",
       "skill:///data/data/com.termux/files/home/.gemini/config/skills/design-terminal-cli",
       900,
       2
@@ -75,7 +75,7 @@
     [
       "BEJSON 104 Core CRUD",
       "bejson|104|create bejson|read bejson|field map|104a|104db|bejson crud",
-      "105|uuid|delete format|html|behtml|terminal",
+      "delete format|uninstall bejson",
       "skill:///data/data/com.termux/files/home/.gemini/config/skills/bejson-104-core",
       900,
       1
@@ -83,7 +83,7 @@
     [
       "BEJSON 105 Core CRUD",
       "105|105a|105db|uuid|integrity era|bejson 105",
-      "104|foundational|html|behtml|terminal",
+      "delete format|uninstall bejson",
       "skill:///data/data/com.termux/files/home/.gemini/config/skills/bejson-105-core",
       900,
       1
@@ -91,7 +91,7 @@
     [
       "MFDB Multi-File Database",
       "mfdb|multi-file database|mfdb-132|entity table|manifest|mfdb core",
-      "single file|html|behtml|terminal|cli",
+      "single file|delete mfdb",
       "skill:///data/data/com.termux/files/home/.gemini/config/skills/mfdb-104-core",
       900,
       2
@@ -99,7 +99,7 @@
     [
       "Web Framework Architecture",
       "flask|web app|routing|server|endpoint|web framework|client server",
-      "terminal|cli|tui|bejson crud|validate",
+      "kill server|uninstall flask",
       "skill:///data/data/com.termux/files/home/.gemini/config/skills/web-framework-architect",
       900,
       2
@@ -107,7 +107,7 @@
     [
       "File Archive Coordinator",
       "download|sweep|archive|duplicate|sort version|prune|clean downloads",
-      "bejson|html|behtml|terminal|flask",
+      "delete archive tool|uninstall janitor",
       "skill:///data/data/com.termux/files/home/.gemini/config/skills/file-archive-coordinator",
       900,
       3
