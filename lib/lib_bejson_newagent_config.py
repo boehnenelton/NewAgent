@@ -189,7 +189,7 @@ DEFAULT_CONFIG: list[tuple[str, Any, str]] = [
     ("gen_candidate_count", 1, "Baseline generationConfig.candidateCount (legacy-profile models only)"),
     ("gen_thinking_budget", -1, "Baseline thinkingConfig.thinkingBudget (legacy-profile models; -1 = dynamic)"),
     ("gen_thinking_level", "high", "Baseline thinkingConfig.thinkingLevel (v3-profile models: 'low'/'high')"),
-    ("debug_mode", True, "When true: write raw REST API request/response pairs to logs/raw_api_debug_*.json and logs/raw_api_error_*.json (rotated, last 5 kept). Defaults True: this being off is why the HTTP 400 issue went undiagnosed through two prior fix attempts."),
+    ("debug_mode", False, "When true: write raw REST API request/response pairs to logs/raw_api_debug_*.json and logs/raw_api_error_*.json (rotated, last 5 kept). Defaults True: this being off is why the HTTP 400 issue went undiagnosed through two prior fix attempts."),
     ("health_check_on_startup", True, "When true: fire one minimal REST API call at startup so a bad key/model surfaces immediately instead of mid-conversation"),
     ("network_error_auto_retry", True, "When true: a NETWORK ERROR (dropped connection, no route) auto-resends the same turn instead of waiting for the user to manually retype it"),
     ("network_error_retry_backoff_seconds", 3.0, "Delay before an auto-resend triggered by network_error_auto_retry"),

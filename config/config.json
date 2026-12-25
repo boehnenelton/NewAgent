@@ -112,7 +112,7 @@
     ],
     [
       "web_auth_token",
-      "hUbWf6OGRYhUVBlO9mmCij6KYpkH7ycz",
+      "",
       "Shared-secret token webagent.py requires on every request (X-Auth-Token header or ?token= query param). Auto-generated and saved here on first run if empty -- see webagent.py's WebAgentTerminal.__init__ (audit F-02)."
     ],
     [
@@ -192,7 +192,7 @@
     ],
     [
       "debug_mode",
-      "true",
+      "false",
       "When true: write raw REST API request/response pairs to logs/raw_api_debug_*.json and logs/raw_api_error_*.json (rotated, last 5 kept). Defaults True: this being off is why the HTTP 400 issue went undiagnosed through two prior fix attempts."
     ],
     [

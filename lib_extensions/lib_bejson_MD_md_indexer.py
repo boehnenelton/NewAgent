@@ -1,15 +1,14 @@
-# Domains: [global, python, data_bejson, libraries_105]
 """
 Library:         lib_bejson_MD_md_indexer.py
 Family:          MD
 Module Purpose:  Implements runtime functionality and logic for lib_bejson_MD_md_indexer.py.
 Architecture:    BEJSON 104 Ecosystem Component maintaining strict schema integrity, field map caching, and standardized runtime contracts.
-Version:         1.1.0
+Version:         1.1.1
 Release_Version: 300
-Date:            2026-08-08
+Date:            2026-11-12
 Author:          Elton Boehnen · boehnenelton2024@gmail.com · boehnenelton2024.pages.dev · github.com/boehnenelton
 Format_Creator:  Elton Boehnen
-RELATIONAL_ID:   110f5a6b-28c8-4827-ba3a-41c344324ac2
+RELATIONAL_ID:   15e6fdf5-aa5b-4bdb-a381-2d583cb12ccb
 """
 
 import os
@@ -65,7 +64,7 @@ from lib_bejson_MD_md_errors import (
 # Version
 # ---------------------------------------------------------------------------
 
-VERSION = "1.0.0"
+VERSION = "1.1.1"
 
 # ---------------------------------------------------------------------------
 # BEJSON 104 schema for MarkdownChunk index documents
@@ -158,6 +157,7 @@ def _scan_lines(lines: List[str]) -> List[Dict[str, Any]]:
     in_code_block   = False
     fence_char      = ""
     fence_width     = 0
+    code_block_start = 0  # set when a fence opens; initialised so the closing-fence path can never see an unbound name
 
     # Track the current "raw" prose section between structural elements
     raw_start: Optional[int] = None

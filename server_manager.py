@@ -18,11 +18,15 @@ RELATIONAL_ID:  7c2f814d-91b3-4f9e-a856-12e4f0a9b3d5
 from __future__ import annotations
 
 import argparse
+import logging
 import os
+import urllib.request
 import signal
 import subprocess
 import sys
 import time
+
+sm_logger = logging.getLogger('newagent.server_manager')
 from pathlib import Path
 
 PROJECT_ROOT_DIRECTORY_PATH = Path(__file__).resolve().parent
@@ -63,67 +67,40 @@ def read_tracked_process_id() -> int:
         return 0
 
 
-def copy_url_to_termux_clipboard(target_url_string: str) -> bool:
-    """Copy target URL to Termux clipboard via termux-clipboard-set if available."""
+from web_routes.platform_utils import (
+    copy_url_to_termux_clipboard,
+    dispatch_chrome_browser,
+)
+
+
+def _rotate_server_log(log_path: Path, max_bytes: int = 5 * 1024 * 1024, backups: int = 3) -> None:
+    """Rotate server.log if it exceeds max_bytes to prevent unbounded growth."""
     try:
-        clipboard_subprocess = subprocess.run(
-            ["termux-clipboard-set"],
-            input=target_url_string,
-            text=True,
-            capture_output=True,
-            timeout=3,
-        )
-        return clipboard_subprocess.returncode == 0
-    except Exception:
-        return False
+        if not log_path.exists() or log_path.stat().st_size < max_bytes:
+            return
+        for idx in range(backups, 0, -1):
+            src = log_path if idx == 1 else log_path.with_name(f"{log_path.name}.{idx - 1}")
+            dst = log_path.with_name(f"{log_path.name}.{idx}")
+            if src.exists():
+                src.replace(dst)
+    except OSError as exc:
+        sm_logger.warning("[ServerManager] Failed to rotate %s: %s", log_path, exc)
 
 
-def dispatch_chrome_browser(target_url_string: str) -> bool:
-    """
-    Launch Google Chrome as the mandatory primary browser via Android Activity Manager
-    per System Invariants, falling back to standard Termux and Linux URL openers.
-    """
-    copy_url_to_termux_clipboard(target_url_string)
-
-    # 1. Primary: Chrome via Activity Manager
-    try:
-        activity_manager_command = [
-            "am",
-            "start",
-            "-n",
-            "com.android.chrome/com.google.android.apps.chrome.Main",
-            "-d",
-            target_url_string,
-        ]
-        activity_subprocess = subprocess.run(
-            activity_manager_command,
-            capture_output=True,
-            text=True,
-            timeout=5,
-        )
-        if activity_subprocess.returncode == 0:
-            print("[OK] Chrome launched via Activity Manager.")
-            return True
-    except Exception:
-        pass
-
-    # 2. Secondary fallback: Termux and Linux openers
-    for fallback_executable_name in ("termux-open-url", "termux-open", "xdg-open"):
+def _wait_for_http_health(host: str, port: int, pid: int, timeout_s: float = 4.0) -> bool:
+    """Poll GET /health until HTTP 200 or timeout/process death."""
+    deadline = time.monotonic() + timeout_s
+    health_url = f"http://{host}:{port}/health"
+    while time.monotonic() < deadline:
+        if not check_is_process_alive(pid):
+            return False
         try:
-            fallback_subprocess = subprocess.run(
-                [fallback_executable_name, target_url_string],
-                capture_output=True,
-                text=True,
-                timeout=5,
-            )
-            if fallback_subprocess.returncode == 0:
-                print(f"[OK] Browser launched via {fallback_executable_name}.")
-                return True
+            with urllib.request.urlopen(health_url, timeout=0.5) as resp:
+                if resp.status == 200:
+                    return True
         except Exception:
-            continue
-
-    print(f"[NOTE] Please open URL: {target_url_string}")
-    return False
+            time.sleep(0.2)
+    return check_is_process_alive(pid)
 
 
 def resolve_web_authentication_token() -> str:
@@ -131,7 +108,8 @@ def resolve_web_authentication_token() -> str:
     try:
         configuration_map = config_library.init_config(CONFIG_FILE_PATH)
         return config_library.get_or_create_web_auth_token(CONFIG_FILE_PATH, configuration_map)
-    except Exception:
+    except Exception as exc:
+        sm_logger.error("[ServerManager] Failed to resolve web_auth_token from %s: %s", CONFIG_FILE_PATH, exc)
         return ""
 
 
@@ -152,30 +130,30 @@ def start_server_daemon(
         return True
 
     print(f"[*] Starting webagent on http://{host_address_string}:{port_number}...")
-    log_file_handle = open(LOG_FILE_PATH, "a", encoding="utf-8")
+    _rotate_server_log(LOG_FILE_PATH)
     server_process_environment = os.environ.copy()
     server_process_environment["PYTHONUNBUFFERED"] = "1"
 
     webagent_script_path = PROJECT_ROOT_DIRECTORY_PATH / "webagent.py"
-    launched_subprocess = subprocess.Popen(
-        [
-            sys.executable,
-            str(webagent_script_path),
-            "--host",
-            host_address_string,
-            "--port",
-            str(port_number),
-            "--no-browser",  # Handled directly by server_manager
-        ],
-        cwd=str(PROJECT_ROOT_DIRECTORY_PATH),
-        env=server_process_environment,
-        stdout=log_file_handle,
-        stderr=log_file_handle,
-        start_new_session=True,
-    )
-    time.sleep(0.6)
+    with open(LOG_FILE_PATH, "a", encoding="utf-8") as log_file_handle:
+        launched_subprocess = subprocess.Popen(
+            [
+                sys.executable,
+                str(webagent_script_path),
+                "--host",
+                host_address_string,
+                "--port",
+                str(port_number),
+                "--no-browser",  # Handled directly by server_manager
+            ],
+            cwd=str(PROJECT_ROOT_DIRECTORY_PATH),
+            env=server_process_environment,
+            stdout=log_file_handle,
+            stderr=log_file_handle,
+            start_new_session=True,
+        )
 
-    if check_is_process_alive(launched_subprocess.pid):
+    if _wait_for_http_health(host_address_string, port_number, launched_subprocess.pid):
         PID_FILE_PATH.write_text(str(launched_subprocess.pid), encoding="utf-8")
         print(f"[OK] webagent started (PID: {launched_subprocess.pid})")
 

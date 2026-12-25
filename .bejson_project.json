@@ -4,10 +4,10 @@
   "Format_Creator": "Elton Boehnen",
   "Project_Name": "NewAgent",
   "Project_Version": "4.1.0",
-  "Package_Version": 143,
+  "Package_Version": 147,
   "Project_GUID": "GUID_PLACEHOLDER",
-  "Versioned_UUID": "93fc57f2-224e-4b64-b0af-e55594d5a5d9",
-  "Project_Modified_Date": "2026-12-01T06:15:41Z",
+  "Versioned_UUID": "ebffc36d-2db2-460f-a9c1-68c4e54671d4",
+  "Project_Modified_Date": "2026-12-20T23:59:30Z",
   "Project_Description": "Ground-up entirely new async agent terminal client with dual REST and Interactions engines.",
   "Schema_Version": "1.7.0",
   "Records_Type": [
@@ -357,6 +357,16 @@
       "v4.1.0 pkg143",
       "2026-12-01T06:15:41Z",
       "Hostile log & system audit + surgical remediation (logs/session_2026-11-29_02-08-13 & session_2026-11-30_18-49-54, server.log). (1) actions.py 2.11.0: balanced outer-tag depth tracking for write_file/edit_file/html_report* and Markdown fenced/inline code masking in parse_actions() -- stops premature </write_file> truncation (66-line truncation & SyntaxError) and live filesystem execution of doc tags; wired exec_denylist + confirmation_gate + dryrun_mode to exec_bg and dryrun_mode to mutating file ops; propagated [ERROR]/[BLOCKED]/[TIMEOUT] outputs to exit_code=1 so queue halt-on-error and 104db telemetry work; guarded tree_view depth int() parse. (2) engine_interactions.py 1.6.0: added store=True, Turn 1-only system_instruction, model-bound _prev_model chain reset, HTTP 404 stale-session recovery, gemini-3.8-flash -> gemini-3.6-flash 503/timeout failover, and secret redaction on error bodies. (3) engine_rest.py 1.27.0: raised health_check_ping timeout 15s -> 30s (configurable via health_check_timeout_seconds) and updated stale gemini-2.5-flash defaults to gemini-3.6-flash. (4) agent.py 4.0.1: reset turn_start_epoch_seconds after user input (fixes 126s-346s bogus duration_ms), guarded empty key_registry_instance.keys against ZeroDivisionError, normalized Gemini/OpenAI-compat token counts. (5) web_routes/security.py 2.0.1: guarded malformed IPv6 Host header '[' without ']' against ValueError 500. (6) session.py 2.11.0: added secret redaction to log_turn_relational() and update_last_bubble(), and deduplicated consecutive identical bubble_content (cutting ~49% transcript bloat). Verified with tests/test_hostile_audit_remediation_20261130.py (10/10 pass) + existing standalone tests."
+    ],
+    [
+      "v4.1.0 pkg146",
+      "2026-12-20T22:38:00Z",
+      "v4.1.0 pkg146 | Synced byte-identical hardened lib_bejson_Core_bejson_validator.py (v2.3.0) from libraries_104 PKG 27 (strict closed-set 6-type enforcement, 104a primitives-only, finite number checks, 104db null-padding & Record_Type_Parent checks). Stabilized NewAgent config & resume persistence: blanked live web_auth_token in config/config.json, removed stale non-BEJSON config/session_resume.json, and upgraded lib_bejson_newagent_session.py save_resume_session/save_native_resume to write valid BEJSON 104/104a schemas with backward-compatible legacy JSON read fallback. Verified 17/17 config/ files + 12/12 other BEJSON files VALID, config_manager.py --validate 3/3 VALID_104A, py_compile 43/43 clean, and TestShippedHygiene 5/5 PASSED."
+    ],
+    [
+      "v4.1.0 pkg147",
+      "2026-12-20T23:59:30Z",
+      "v4.1.0 pkg147 | Red-team audit remediation: synced byte-identical hardened lib_bejson_Core_bejson_validator.py (v2.3.1) from libraries_104 PKG 28; (RT-06) closed schema-corruption bypasses in lib_bejson_newagent_actions.py by enforcing closed 6-type/104a checks and candidate pre-write validate_bejson gates (with stale _bejson_field_map stripping) on do_bejson_add_field, do_bejson_delete_field (also blocking deletion of last remaining field), do_bejson_create_record, and do_bejson_set_value; (RT-07) added pre-write validate_bejson gates to save_resume_session and save_native_resume in lib_bejson_newagent_session.py. Verified 24/24 Python+NewAgent red-team assertions, 17/17 config/ files VALID, and config_manager.py --validate 3/3 VALID_104A."
     ]
   ],
   "Status": "Active",

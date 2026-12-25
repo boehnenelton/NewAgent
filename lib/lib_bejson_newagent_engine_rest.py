@@ -1379,8 +1379,8 @@ class RestPrompter:
             timestamp = time.strftime("%Y%m%dT%H%M%S", time.gmtime())
             self._debug_dump_counter = getattr(self, "_debug_dump_counter", 0) + 1
             dump_path = self.logs_dir / f"raw_api_debug_{timestamp}_{self._debug_dump_counter:06d}.json"
-            with open(dump_path, "w", encoding="utf-8") as f:
-                json.dump(data, f, indent=2)
+            redacted_text = redact_secrets(json.dumps(data, indent=2))
+            dump_path.write_text(redacted_text, encoding="utf-8")
 
             existing = sorted(
                 self.logs_dir.glob("raw_api_debug_*.json"),
@@ -1389,8 +1389,8 @@ class RestPrompter:
             for stale in existing[:-self._DEBUG_DUMP_KEEP]:
                 try:
                     stale.unlink()
-                except OSError:
-                    pass
+                except OSError as unlink_exc:
+                    logger.warning("[Engine_REST] Failed to prune stale debug dump %s: %s", stale, unlink_exc)
         except Exception as exc:
             logger.warning("[Engine_REST] debug_mode raw response dump failed: %s", exc)
 
@@ -1409,15 +1409,17 @@ class RestPrompter:
             timestamp = time.strftime("%Y%m%dT%H%M%S", time.gmtime())
             self._debug_dump_counter = getattr(self, "_debug_dump_counter", 0) + 1
             dump_path = self.logs_dir / f"raw_api_error_{timestamp}_{self._debug_dump_counter:06d}.json"
-            with open(dump_path, "w", encoding="utf-8") as f:
-                json.dump({"status": status, "request_payload": payload, "error_response_body": error_body}, f, indent=2)
+            redacted_err = redact_secrets(
+                json.dumps({"status": status, "request_payload": payload, "error_response_body": error_body}, indent=2)
+            )
+            dump_path.write_text(redacted_err, encoding="utf-8")
 
             existing = sorted(self.logs_dir.glob("raw_api_error_*.json"), key=lambda p: p.name)
             for stale in existing[:-self._DEBUG_DUMP_KEEP]:
                 try:
                     stale.unlink()
-                except OSError:
-                    pass
+                except OSError as unlink_exc:
+                    logger.warning("[Engine_REST] Failed to prune stale error dump %s: %s", stale, unlink_exc)
         except Exception as exc:
             logger.warning("[Engine_REST] debug_mode request/error dump failed: %s", exc)
 

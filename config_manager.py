@@ -145,7 +145,7 @@ def resolve_category_descriptor(
 
 
 def main(argv_list: list[str] | None = None) -> int:
-    logging.basicConfig(level=logging.WARNING, format="[%(levelname)s] %(message)s")
+    logging.basicConfig(level=logging.WARNING, format="%(asctime)s [%(name)s] %(levelname)s: %(message)s")
     parser = build_argument_parser()
     parsed_args = parser.parse_args(argv_list)
 

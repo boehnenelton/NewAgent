@@ -113,7 +113,7 @@ import urllib.parse
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Optional
+from typing import Callable, Optional
 from lib_bejson_newagent_tui import ExecResult
 from lib_bejson_newagent_backup import record_backup, restore_backup, get_live_backup_ids
 from lib_bejson_Core_bejson_core import (
@@ -460,6 +460,7 @@ async def do_exec(
     shell_env: Optional[dict] = None,
     denylist: Optional[list[str]] = None,
     output_cap: Optional[int] = None,
+    output_callback: Optional[Callable[[str], None]] = None,
 ) -> tuple[int, str, str, Optional[dict]]:
     """Execute shell command asynchronously with optional streaming, CWD
     tracking, and a Global Environment Dictionary (audit Part 1/II — chosen
@@ -531,8 +532,14 @@ async def do_exec(
                     break
                 line = line_bytes.decode("utf-8", errors="replace")
                 chunks.append(line)
-                if live_feed:
-                    print(line, end="", flush=True)
+                if output_callback is not None:
+                    output_callback(line)
+                elif live_feed:
+                    if sys.stdout.isatty():
+                        sys.stdout.write(line)
+                        sys.stdout.flush()
+                    else:
+                        logger.debug("[EXEC] %s", line.rstrip("\r\n"))
 
         try:
             await asyncio.wait_for(
@@ -1558,15 +1565,34 @@ def do_bejson_add_field(path: str, field_json: str, cwd: str) -> str:
     if field_def["name"] in fmap:
         return f"[ERROR] Field '{field_def['name']}' already exists at index {fmap[field_def['name']]}."
 
+    fname = field_def.get("name")
+    ftype = field_def.get("type")
+    if not isinstance(fname, str) or not fname.strip():
+        return "[ERROR] field 'name' must be a non-empty string."
+    if not isinstance(ftype, str) or ftype not in _BEJSON_VALID_FIELD_TYPES:
+        return (
+            f"[ERROR] Invalid field type {ftype!r} for '{fname}'. "
+            f"Must be exactly one of: {sorted(_BEJSON_VALID_FIELD_TYPES)} (lowercase)."
+        )
+    if doc.get("Format_Version") == "104a" and ftype in ("array", "object"):
+        return f"[ERROR] BEJSON 104a forbids complex type '{ftype}' on field '{fname}'."
+
     if doc.get("Format_Version") == "104db":
         err = _bejson_104db_valid_field_def(doc, field_def)
         if err:
             return f"[ERROR] {err}"
 
-    record_backup(str(fpath), json.dumps(doc), "bejson_add_field")
-    doc["Fields"].append(field_def)
-    for row in doc.get("Values", []):
+    candidate = json.loads(json.dumps(doc))
+    candidate.pop("_bejson_field_map", None)
+    candidate["Fields"].append(field_def)
+    for row in candidate.get("Values", []):
         row.append(None)
+    vres = validate_bejson(candidate, is_file=False)
+    if not vres.valid:
+        return "[ERROR] Refused to write invalid BEJSON schema: " + "; ".join(vres.errors)
+
+    record_backup(str(fpath), json.dumps(doc), "bejson_add_field")
+    doc = candidate
     if not bejson_core_atomic_write(str(fpath), doc):
         return f"[ERROR] Atomic write failed for {path}"
     return f"[SUCCESS] Added field '{field_def['name']}' to {path} (now {len(doc['Fields'])} fields, {len(doc.get('Values', []))} rows null-padded)."
@@ -1591,11 +1617,20 @@ def do_bejson_delete_field(path: str, field_name: str, cwd: str) -> str:
             "by any single entity type."
         )
 
-    record_backup(str(fpath), json.dumps(doc), "bejson_delete_field")
-    del doc["Fields"][idx]
-    for row in doc.get("Values", []):
+    if len(doc.get("Fields", [])) <= 1:
+        return "[ERROR] Cannot delete the last remaining field — BEJSON requires at least one field."
+    candidate = json.loads(json.dumps(doc))
+    candidate.pop("_bejson_field_map", None)
+    del candidate["Fields"][idx]
+    for row in candidate.get("Values", []):
         if len(row) > idx:
             del row[idx]
+    vres = validate_bejson(candidate, is_file=False)
+    if not vres.valid:
+        return "[ERROR] Refused to write invalid BEJSON schema: " + "; ".join(vres.errors)
+
+    record_backup(str(fpath), json.dumps(doc), "bejson_delete_field")
+    doc = candidate
     if not bejson_core_atomic_write(str(fpath), doc):
         return f"[ERROR] Atomic write failed for {path}"
     return f"[SUCCESS] Deleted field '{field_name}' from {path} (was index {idx})."
@@ -1627,8 +1662,15 @@ def do_bejson_create_record(path: str, values_json: str, cwd: str) -> str:
             if val is not None:
                 warning += _bejson_104db_cross_entity_warning(doc, values[0], i)
 
+    candidate = json.loads(json.dumps(doc))
+    candidate.pop("_bejson_field_map", None)
+    candidate["Values"].append(values)
+    vres = validate_bejson(candidate, is_file=False)
+    if not vres.valid:
+        return "[ERROR] Refused to add invalid BEJSON record: " + "; ".join(vres.errors)
+
     record_backup(str(fpath), json.dumps(doc), "bejson_create_record")
-    doc["Values"].append(values)
+    doc = candidate
     if not bejson_core_atomic_write(str(fpath), doc):
         return f"[ERROR] Atomic write failed for {path}"
     return f"[SUCCESS] Added record at row {len(doc['Values']) - 1} in {path} ({len(doc['Values'])} rows total).{warning}"
@@ -1704,8 +1746,15 @@ def do_bejson_set_value(
             row_type_parent = rows[row_idx][0] if rows[row_idx] else None
             warning = _bejson_104db_cross_entity_warning(doc, row_type_parent, col_idx)
 
+    candidate = json.loads(json.dumps(doc))
+    candidate.pop("_bejson_field_map", None)
+    candidate["Values"][row_idx][col_idx] = parsed_value
+    vres = validate_bejson(candidate, is_file=False)
+    if not vres.valid:
+        return "[ERROR] Refused to set invalid BEJSON value: " + "; ".join(vres.errors)
+
     record_backup(str(fpath), json.dumps(doc), "bejson_set_value")
-    rows[row_idx][col_idx] = parsed_value
+    doc = candidate
     if not bejson_core_atomic_write(str(fpath), doc):
         return f"[ERROR] Atomic write failed for {path}"
     field_label = field or f"col {col_idx}"
@@ -2319,11 +2368,14 @@ async def run_action_queue(
 
         # Safety gate confirmation
         if config.get("confirmation_gate") and tag in ("exec", "exec_bg", "delete_file"):
+            logger.info("[CONFIRMATION_GATE] Requesting user approval for action=%s", tag)
             from lib_bejson_newagent_tui import C  # lazy: avoids an import cycle at module load
-            print(f"\n{C.RED_B}[CONFIRMATION NEEDED]{C.RESET} Action: {tag}")
-            print(f"Content: {content or attrs}")
+            sys.stdout.write(f"\n{C.RED_B}[CONFIRMATION NEEDED]{C.RESET} Action: {tag}\n")
+            sys.stdout.write(f"Content: {content or attrs}\n")
+            sys.stdout.flush()
             ans = input("Proceed? [Y/n]: ").strip().lower()
             if ans not in ("", "y", "yes"):
+                logger.warning("[CONFIRMATION_GATE] User aborted action=%s", tag)
                 exec_res.exit_code = -2
                 exec_res.output = "Aborted by user confirmation gate."
                 results.append(exec_res)

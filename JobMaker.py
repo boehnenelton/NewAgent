@@ -18,6 +18,7 @@ Format_Creator: Elton Boehnen
 RELATIONAL_ID:  8ccdaa75-50d4-4101-8646-595834ae7da1
 """
 
+import logging
 import re
 import secrets
 import sys
@@ -42,6 +43,9 @@ from lib_bejson_Core_bejson_core import (
     bejson_core_get_field_map,
 )
 import lib_bejson_newagent_config as config_lib
+from lib_bejson_newagent_errors import mask_value
+
+jobmaker_logger = logging.getLogger('newagent.jobmaker')
 
 app = Flask(__name__)
 
@@ -65,14 +69,14 @@ _config = config_lib.init_config(CONFIG_PATH)
 _web_token = config_lib.get_or_create_web_auth_token(CONFIG_PATH, _config)
 
 
-@app.before_request
-def _require_auth_token():
-    # Constant-time compare (secrets.compare_digest) so response timing
-    # can't be used to guess the token character-by-character. Gates every
-    # route, including "/" itself, not just /api/*.
-    supplied = request.headers.get("X-Auth-Token") or request.args.get("token") or ""
-    if not secrets.compare_digest(supplied, _web_token):
-        return jsonify({"error": "Unauthorized -- missing or incorrect auth token."}), 401
+from types import SimpleNamespace as _SimpleNamespace
+from web_routes.security import register_security as _register_shared_security
+
+_jobmaker_security_ctx = _SimpleNamespace(
+    web_token=_web_token,
+    allowed_hosts={"127.0.0.1", "localhost", "[::1]"},
+)
+_register_shared_security(app, _jobmaker_security_ctx)
 
 _JOB_FIELDS = [
     {"name": "task_id", "type": "string"},
@@ -423,6 +427,16 @@ refreshJobList();
 """
 
 
+@app.route("/health", methods=["GET"])
+def health():
+    writable = True
+    try:
+        JOBS_DIR.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        writable = False
+    return jsonify({"status": "ok" if writable else "degraded", "service": "JobMaker", "version": VERSION, "jobs_dir_writable": writable}), (200 if writable else 503)
+
+
 @app.route("/", methods=["GET"])
 def index():
     return Response(_PAGE.format(version=VERSION), mimetype="text/html")
@@ -430,9 +444,13 @@ def index():
 
 if __name__ == "__main__":
     import os
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(name)s] %(levelname)s: %(message)s",
+    )
     port = int(os.environ.get("JOBMAKER_PORT", 5055))
     JOBS_DIR.mkdir(parents=True, exist_ok=True)
-    print(f"JobMaker v{VERSION} -- Elton Boehnen -- serving jobs/ at {JOBS_DIR}")
-    print(f"[JobMaker] Auth token (send as X-Auth-Token header or ?token= param): {_web_token}")
-    print(f"[JobMaker] Listening on 127.0.0.1:{port} -- change host explicitly if you need this reachable beyond localhost, and understand what that exposes before you do.")
+    jobmaker_logger.info("JobMaker v%s -- serving jobs/ at %s", VERSION, JOBS_DIR)
+    jobmaker_logger.info("[JobMaker] Auth token ready (%s) -- send as X-Auth-Token header or ?token= param.", mask_value(_web_token))
+    jobmaker_logger.info("[JobMaker] Listening on 127.0.0.1:%d", port)
     app.run(host="127.0.0.1", port=port, debug=False)

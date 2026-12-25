@@ -14,10 +14,11 @@ Changelog:
   1.3.1 - 2026-10-30: _bejson_mfdb_escapes_root treats absolute paths (POSIX root, drive letter) as escaping the MFDB root. Previously an absolute file_path to an existing file outside the root validated as VALID.
 Author:          Elton Boehnen · boehnenelton2024@gmail.com · boehnenelton2024.pages.dev · github.com/boehnenelton
 Format_Creator:  Elton Boehnen
-RELATIONAL_ID:   7cb60841-13ad-423e-a55c-5c1a46d3b040
+RELATIONAL_ID:   4ba3f2f5-5917-4ba6-b552-c9e3899c5a74
 """
 
 import os
+import stat
 from pathlib import Path
 
 # Joins paths under base_dir and raises if the resolved result is outside it (blocks .. traversal and sibling-prefix tricks).
@@ -114,8 +115,9 @@ def safe_extract_zip(zf, dest_dir: str) -> None:
     """
     dest_path = Path(dest_dir).resolve()
     for member in zf.infolist():
-        # bejson_safe_join raises ValueError itself if the resolved path
-        # escapes dest_dir -- let that propagate to the caller.
+        unix_mode = member.external_attr >> 16
+        if unix_mode and (stat.S_ISLNK(unix_mode) or stat.S_ISFIFO(unix_mode) or stat.S_ISBLK(unix_mode) or stat.S_ISCHR(unix_mode) or stat.S_ISSOCK(unix_mode)):
+            raise ValueError(f"Unsafe zip member type (symlink/special file): {member.filename}")
         bejson_safe_join(str(dest_path), member.filename)
     zf.extractall(dest_dir)
 

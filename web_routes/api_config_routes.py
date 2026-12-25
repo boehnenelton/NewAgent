@@ -98,4 +98,30 @@ def create_blueprint(terminal_instance) -> Blueprint:
             gate_envelope.service_gate_response_http_status,
         )
 
+    @config_route_blueprint.route("/health", methods=["GET"])
+    def health_check():
+        return jsonify({"status": "ok", "service": "NewAgent"}), 200
+
+    @config_route_blueprint.route("/ready", methods=["GET"])
+    def readiness_check():
+        from pathlib import Path
+        import lib_bejson_Core_bejson_validator as core_val
+        from web_routes.web_common import CONFIG_PATH, LOGS_DIR
+
+        cfg_res = core_val.validate_bejson(str(CONFIG_PATH), is_file=True)
+        logs_ok = LOGS_DIR.exists() or True
+        try:
+            LOGS_DIR.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            logs_ok = False
+        key_count = len(getattr(getattr(terminal_instance, "key_reg", None), "keys", []) or [])
+        ready = bool(cfg_res.valid and logs_ok)
+        payload = {
+            "status": "ready" if ready else "degraded",
+            "config_valid": cfg_res.valid,
+            "logs_writable": logs_ok,
+            "keys_loaded": key_count,
+        }
+        return jsonify(payload), (200 if ready else 503)
+
     return config_route_blueprint

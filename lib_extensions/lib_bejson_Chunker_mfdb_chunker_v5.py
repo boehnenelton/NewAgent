@@ -1,15 +1,14 @@
-# Domains: [global, python, data_bejson, libraries_105]
 """
 Library:         lib_bejson_Chunker_mfdb_chunker_v5.py
 Family:          Chunker
 Module Purpose:  Implements runtime functionality and logic for lib_bejson_Chunker_mfdb_chunker_v5.py.
 Architecture:    MFDB provides multi-file database federation coordinating a 104a central manifest (104a.mfdb.bejson) with dense 104 entity tables, supporting atomic transaction locks and cross-disk relational foreign keys.
-Version:         2.0.3
+Version:         2.0.4
 Release_Version: 300
-Date:            2026-09-14
+Date:            2026-11-12
 Author:          Elton Boehnen · boehnenelton2024@gmail.com · boehnenelton2024.pages.dev · github.com/boehnenelton
 Format_Creator:  Elton Boehnen
-RELATIONAL_ID:   9990a8e3-678d-430e-8eae-c064419fda76
+RELATIONAL_ID:   a9cae7a3-f947-46b3-be90-c58a183aa9ba
 """
 
 #!/usr/bin/env python3
@@ -627,6 +626,17 @@ def do_export(manifest_path_arg: str, version: str, out_path: str) -> dict:
     except Exception as e:
         return {"ok": False, "message": str(e), "zip_path": ""}
 
+def _safe_extract_zip(zip_file: zipfile.ZipFile, output_dir: Path) -> None:
+    """Zip-slip guard (audit 2026-11-12): reject the whole archive if any member would resolve
+    outside output_dir, then extract. Same containment rule as bejson_path_guard.bejson_safe_join."""
+    output_dir = output_dir.resolve()
+    for member in zip_file.infolist():
+        member_path = (output_dir / member.filename).resolve()
+        if member_path != output_dir and output_dir not in member_path.parents:
+            raise ValueError(f"Unsafe zip path blocked: {member.filename}")
+    zip_file.extractall(str(output_dir))
+
+
 def do_import(manifest_path_arg: str, zip_path_arg: str,
               on_conflict: str = "reject") -> dict:
     """
@@ -648,7 +658,7 @@ def do_import(manifest_path_arg: str, zip_path_arg: str,
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             with zipfile.ZipFile(str(zip_path), "r") as zf:
-                zf.extractall(str(tmp_path))
+                _safe_extract_zip(zf, tmp_path)
 
             imp_manifest_path = tmp_path / "104a.mfdb.bejson"
             if not imp_manifest_path.exists():

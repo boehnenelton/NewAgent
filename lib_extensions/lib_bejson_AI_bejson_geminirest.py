@@ -1,4 +1,3 @@
-# Domains: [global, python, data_bejson, libraries_105]
 """
 Library:        lib_bejson_AI_bejson_geminirest.py
 Family:         AI
@@ -6,12 +5,12 @@ Description:    Gemini REST engine -- hits the generativelanguage Google API dir
                  via urllib.request instead of using the google-genai SDK.
                  Shares the exact same keys and model registries as the main
                  Gemini provider.
-Version:        1.1.0
-Date:           2026-09-22
+Version:        1.1.1
+Date:           2026-11-12
 Author:         Elton Boehnen
 Contact:        boehnenelton2024@gmail.com | boehnenelton2024.pages.dev | github.com/boehnenelton
 Format_Creator: Elton Boehnen
-RELATIONAL_ID:  f112c37e-61e4-44b2-9a3d-6b1424b912ab
+RELATIONAL_ID:  81a5ce8d-403b-4454-b0f3-f3cd57193670
 Release_Version: 300
 
 Changelog:
@@ -30,6 +29,7 @@ Changelog:
 """
 
 import json
+import urllib.parse
 import urllib.request
 import urllib.error
 import socket
@@ -41,7 +41,7 @@ import uuid
 # Re-use the existing Gemini registries
 from lib_bejson_AI_bejson_gemini import GeminiKeyRegistry, GeminiModelRegistry
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 
 _HOME = os.getenv("HOME", "/data/data/com.termux/files/home")
 _ADMIN_ROOT = os.getenv("ADMIN", f"{_HOME}/storage/shared/Admin")
@@ -74,7 +74,8 @@ class GeminiRESTPrompter:
         if not target_model:
             target_model = "gemini-3.5-flash"
 
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{target_model}:generateContent?key={api_key}"
+        # Hardening (audit 2026-11-12): API key travels in the x-goog-api-key header, never in the URL query string (URLs land in proxy/server logs and tracebacks).
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{urllib.parse.quote(str(target_model), safe='.-_')}:generateContent"
 
         payload: Dict[str, Any] = {
             "contents": [
@@ -93,7 +94,7 @@ class GeminiRESTPrompter:
         req = urllib.request.Request(
             url,
             data=json.dumps(payload).encode('utf-8'),
-            headers={'Content-Type': 'application/json'},
+            headers={'Content-Type': 'application/json', 'x-goog-api-key': api_key},
             method='POST'
         )
 

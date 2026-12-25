@@ -40,6 +40,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+from logging.handlers import RotatingFileHandler
 import signal
 import sys
 import time
@@ -141,9 +142,20 @@ async def main() -> None:
     configured_log_level = getattr(
         logging, runtime_config_map.get("log_level", "INFO"), logging.INFO
     )
+    LOGS_DIR.mkdir(parents=True, exist_ok=True)
+    session_correlation_id = time.strftime("%Y%m%dT%H%M%S", time.gmtime())
     logging.basicConfig(
         level=configured_log_level,
-        format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+        format=f"%(asctime)s [sid={session_correlation_id}] [%(name)s] %(levelname)s: %(message)s",
+        handlers=[
+            logging.StreamHandler(sys.stderr),
+            RotatingFileHandler(
+                LOGS_DIR / "agent_runtime.log",
+                maxBytes=2 * 1024 * 1024,
+                backupCount=3,
+                encoding="utf-8",
+            ),
+        ],
     )
 
     backup.init_backup(BACKUPS_DIR)
@@ -573,8 +585,8 @@ async def main() -> None:
                 )
                 try:
                     backup.init_backup(BACKUPS_DIR)
-                except Exception:
-                    pass
+                except Exception as _bk_exc:
+                    logging.getLogger('newagent.agent').warning('[Agent] Fatal-path backup init failed: %s', _bk_exc)
                 _refresh_tui(
                     status_message=f"[FATAL] {fatal_turn_exception} — shutting down."
                 )
@@ -606,8 +618,8 @@ async def main() -> None:
                     )
                     try:
                         backup.init_backup(BACKUPS_DIR)
-                    except Exception:
-                        pass
+                    except Exception as _bk_exc:
+                        logging.getLogger('newagent.agent').warning('[Agent] Circuit-breaker backup init failed: %s', _bk_exc)
                     _refresh_tui(
                         status_message=f"[FATAL] {runtime_context_map['_consecutive_turn_failures']} consecutive failures ({recoverable_turn_exception}) — shutting down."
                     )
@@ -625,8 +637,8 @@ async def main() -> None:
                     )
                     runtime_context_map["_rest_prompter"] = rest_engine_prompter
                     _rebind_active_engine()
-                except Exception:
-                    pass
+                except Exception as _rb_exc:
+                    logging.getLogger('newagent.agent').warning('[Agent] Engine recovery rebuild failed: %s', _rb_exc)
 
                 print("\a", end="", flush=True)
 
@@ -784,8 +796,8 @@ async def main() -> None:
                 "system",
                 "[SIGTERM] Process cancelled; last completed turn's resume state left on disk.",
             )
-        except Exception:
-            pass
+        except Exception as _sig_exc:
+            logging.getLogger('newagent.agent').warning('[Agent] SIGTERM transcript log failed: %s', _sig_exc)
         return
 
     # 7. Post-execution Cleanup & Optional Session Archive

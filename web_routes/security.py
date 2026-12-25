@@ -12,12 +12,16 @@ License:        PolyForm-Noncommercial-1.0.0
 RELATIONAL_ID:  14e34a83-c122-46a0-9758-0f5cb20aa848
 """
 
+import logging
 import secrets
 import threading
 import time
+import uuid
 from collections import deque
 
-from flask import jsonify, request
+from flask import g, jsonify, request
+
+security_logger = logging.getLogger('newagent.web.http')
 
 FAIL_WINDOW_S = 60
 FAIL_LIMIT = 30  # failed auth attempts allowed per window, process-wide
@@ -34,6 +38,8 @@ def register_security(flask_application, terminal_instance) -> None:
 
     @flask_application.before_request
     def _require_auth_token():
+        g.request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:12]
+        g._req_start_monotonic = time.monotonic()
         allowed_host_set = getattr(terminal_instance, "allowed_hosts", None)
         if allowed_host_set:
             request_host_header = request.host.lower()
@@ -45,6 +51,9 @@ def register_security(flask_application, terminal_instance) -> None:
                 normalized_host = request_host_header.split(":")[0]
             if normalized_host not in allowed_host_set:
                 return jsonify({"error": "Bad Host header."}), 400
+
+        if request.method == "GET" and request.path in ("/health", "/ready"):
+            return None
 
         supplied_auth_token = (
             request.headers.get("X-Auth-Token")
@@ -132,4 +141,16 @@ def register_security(flask_application, terminal_instance) -> None:
                 samesite="Lax",
                 path="/",
             )
+        req_id = getattr(g, "request_id", "-")
+        http_response.headers["X-Request-ID"] = req_id
+        start_ts = getattr(g, "_req_start_monotonic", None)
+        elapsed_ms = (time.monotonic() - start_ts) * 1000.0 if start_ts is not None else 0.0
+        security_logger.info(
+            "[HTTP][req=%s] %s %s -> %d (%.1fms)",
+            req_id,
+            request.method,
+            request.path,
+            http_response.status_code,
+            elapsed_ms,
+        )
         return http_response

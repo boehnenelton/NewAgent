@@ -15,17 +15,20 @@ Release_Version: 300
 Date:            2026-10-11
 Author:          Elton Boehnen · boehnenelton2024@gmail.com · boehnenelton2024.pages.dev · github.com/boehnenelton
 Format_Creator:  Elton Boehnen
-RELATIONAL_ID:   c81fa829-42a8-4a0a-a9f3-a485c1dac3a8
+RELATIONAL_ID:   4543a580-792e-4250-a7c6-e04d46e446f4
 """
 
+import copy
 import json
 import os
 import sys
+import threading
 import time
 import shutil
 import tempfile
 import logging
 import uuid
+from collections import OrderedDict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 
@@ -204,14 +207,48 @@ def bejson_core_strip_persisted_cache(doc: Any) -> Any:
 
 # Loads a BEJSON file (any version: 104, 104a, 104db, or an MFDB manifest/entity file) into a dict. Resolves path placeholders first. Returns None if missing or unparseable.
 # Does not validate -- use bejson_validator for that. A persisted _bejson_field_map key in the file is discarded (untrusted cache).
+_DOC_CACHE_MAX = 128
+_DOC_CACHE_LOCK = threading.RLock()
+_DOC_CACHE: "OrderedDict[str, tuple]" = OrderedDict()
+
+def bejson_core_invalidate_cache(path: Optional[str] = None) -> None:
+    """Invalidate cached BEJSON document(s) and PK indexes after a write."""
+    with _DOC_CACHE_LOCK:
+        if path is None:
+            _DOC_CACHE.clear()
+        else:
+            norm = os.path.abspath(resolve_path(path))
+            _DOC_CACHE.pop(norm, None)
+    bejson_core_invalidate_pk_cache(path)
+
 def bejson_core_load_file(path: str) -> Optional[dict]:
-    """Loads a BEJSON file and returns the dictionary."""
+    """Loads a BEJSON file using a thread-safe (inode, mtime_ns, size) LRU cache."""
     path = resolve_path(path)
     if not path:
         return None
+    norm = os.path.abspath(path)
     try:
-        with open(path, 'r', encoding='utf-8') as f:
-            return bejson_core_strip_persisted_cache(json.load(f))
+        st = os.stat(norm)
+        sig = (st.st_ino, st.st_mtime_ns, st.st_size)
+        with _DOC_CACHE_LOCK:
+            cached = _DOC_CACHE.get(norm)
+            if cached is not None and cached[0] == sig:
+                _DOC_CACHE.move_to_end(norm)
+                out = copy.deepcopy(cached[1])
+                out["_bejson_source_sig"] = (norm, sig[0], sig[1], sig[2])
+                bejson_core_get_field_map(out)
+                return out
+        with open(norm, 'r', encoding='utf-8') as f:
+            doc = bejson_core_strip_persisted_cache(json.load(f))
+        if isinstance(doc, dict):
+            bejson_core_get_field_map(doc)
+            with _DOC_CACHE_LOCK:
+                _DOC_CACHE[norm] = (sig, copy.deepcopy(doc))
+                _DOC_CACHE.move_to_end(norm)
+                while len(_DOC_CACHE) > _DOC_CACHE_MAX:
+                    _DOC_CACHE.popitem(last=False)
+            doc["_bejson_source_sig"] = (norm, sig[0], sig[1], sig[2])
+        return doc
     except Exception as e:
         logging.error(f"[BEJSON_CORE] Failed to load {path}: {e}")
         return None
@@ -233,6 +270,7 @@ def bejson_core_atomic_write(path: str, data: dict) -> bool:
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp_path, path)
+        bejson_core_invalidate_cache(path)
         return True
     except Exception as e:
         logging.error(f"[BEJSON_CORE] Atomic write failed for {path}: {e}")
@@ -241,26 +279,70 @@ def bejson_core_atomic_write(path: str, data: dict) -> bool:
         return False
 
 # Simple directory-based lock for a file path (<path>.lock). Returns True when acquired within `timeout`. Lighter than ResilientPIDLock (no stale-PID recovery).
+_THREAD_LOCKS_GUARD = threading.Lock()
+_THREAD_LOCKS: Dict[str, threading.RLock] = {}
+_THREAD_LOCK_DEPTH: Dict[tuple, int] = {}
+_ACTIVE_PID_LOCKS: Dict[str, ResilientPIDLock] = {}
+
+def _get_thread_lock(norm_path: str) -> threading.RLock:
+    with _THREAD_LOCKS_GUARD:
+        lk = _THREAD_LOCKS.get(norm_path)
+        if lk is None:
+            lk = threading.RLock()
+            _THREAD_LOCKS[norm_path] = lk
+        return lk
+
 def bejson_core_acquire_lock(file_path: str, timeout: int = 10) -> bool:
-    """Acquire a simple directory-based lock."""
-    lock_path = file_path + ".lock"
-    start_time = time.time()
-    while time.time() - start_time < timeout:
-        try:
-            os.mkdir(lock_path)
+    """Acquire a re-entrant thread-safe + cross-process PID-tracked directory lock."""
+    norm = os.path.abspath(file_path)
+    tlock = _get_thread_lock(norm)
+    if not tlock.acquire(timeout=timeout):
+        return False
+    tid = threading.get_ident()
+    dkey = (norm, tid)
+    with _THREAD_LOCKS_GUARD:
+        depth = _THREAD_LOCK_DEPTH.get(dkey, 0)
+        if depth > 0:
+            _THREAD_LOCK_DEPTH[dkey] = depth + 1
             return True
-        except FileExistsError:
-            time.sleep(0.1)
+    pid_lock = ResilientPIDLock(norm, timeout_seconds=timeout)
+    if pid_lock.acquire():
+        with _THREAD_LOCKS_GUARD:
+            _ACTIVE_PID_LOCKS[norm] = pid_lock
+            _THREAD_LOCK_DEPTH[dkey] = 1
+        return True
+    tlock.release()
     return False
 
-# Releases the simple directory lock taken by bejson_core_acquire_lock.
+# Releases the re-entrant thread + PID directory lock taken by bejson_core_acquire_lock.
 def bejson_core_release_lock(file_path: str) -> None:
-    """Release the simple directory-based lock."""
-    lock_path = file_path + ".lock"
-    try:
-        os.rmdir(lock_path)
-    except OSError:
-        pass
+    """Release the re-entrant thread-safe + cross-process PID-tracked directory lock."""
+    norm = os.path.abspath(file_path)
+    tid = threading.get_ident()
+    dkey = (norm, tid)
+    pid_lock = None
+    with _THREAD_LOCKS_GUARD:
+        tlock = _THREAD_LOCKS.get(norm)
+        depth = _THREAD_LOCK_DEPTH.get(dkey, 0)
+        if depth > 1:
+            _THREAD_LOCK_DEPTH[dkey] = depth - 1
+            if tlock is not None:
+                try:
+                    tlock.release()
+                except RuntimeError:
+                    pass
+            return
+        _THREAD_LOCK_DEPTH.pop(dkey, None)
+        pid_lock = _ACTIVE_PID_LOCKS.pop(norm, None)
+    if pid_lock is not None:
+        pid_lock.release()
+    else:
+        ResilientPIDLock(norm).release()
+    if tlock is not None:
+        try:
+            tlock.release()
+        except RuntimeError:
+            pass
 
 # Global Field Map Cache
 # Key: tuple of field names (sorted or as-is)
@@ -393,6 +475,7 @@ def bejson_core_add_record(doc: dict, record: list) -> bool:
     if len(record) != len(doc.get("Fields", [])):
         return False
     doc.setdefault("Values", []).append(record)
+    _invalidate_doc_pk_indexes(doc)
     return True
 
 # Removes the row at `index`; False when out of range.
@@ -400,6 +483,7 @@ def bejson_core_remove_record(doc: dict, index: int) -> bool:
     values = doc.get("Values", [])
     if 0 <= index < len(values):
         values.pop(index)
+        _invalidate_doc_pk_indexes(doc)
         return True
     return False
 
@@ -410,6 +494,7 @@ def bejson_core_update_field(doc: dict, row_index: int, field_name: str, value: 
     values = doc.get("Values", [])
     if 0 <= row_index < len(values):
         values[row_index][idx] = value
+        _invalidate_doc_pk_indexes(doc)
         return True
     return False
 
@@ -442,3 +527,89 @@ def bejson_core_get_stats(doc: dict) -> dict:
         "field_count": len(doc.get("Fields", [])),
         "version": bejson_core_get_version(doc)
     }
+
+# ---------------------------------------------------------------------------
+# Global Thread-Safe Primary-Key Index Cache & Windowed Row Conversion
+# ---------------------------------------------------------------------------
+_PK_INDEX_CACHE_MAX = 256
+_PK_INDEX_CACHE_LOCK = threading.RLock()
+_PK_INDEX_CACHE: "OrderedDict[tuple, Dict[Any, int]]" = OrderedDict()
+
+def _invalidate_doc_pk_indexes(doc: dict) -> None:
+    """Clear in-document PK index cache after any in-memory row mutation."""
+    if isinstance(doc, dict):
+        doc.pop("_bejson_pk_indexes", None)
+
+def bejson_core_invalidate_pk_cache(path: Optional[str] = None) -> None:
+    """Invalidate global PK index cache entries for a path (or all paths)."""
+    with _PK_INDEX_CACHE_LOCK:
+        if path is None:
+            _PK_INDEX_CACHE.clear()
+        else:
+            norm = os.path.abspath(resolve_path(path))
+            stale = [k for k in _PK_INDEX_CACHE if k[0] == norm]
+            for k in stale:
+                _PK_INDEX_CACHE.pop(k, None)
+
+def bejson_core_get_field_names(doc: dict) -> tuple:
+    """Returns positional field names tuple backed by the cached field map."""
+    if not isinstance(doc, dict):
+        return ()
+    fmap = bejson_core_get_field_map(doc)
+    return tuple(fmap.keys())
+
+def bejson_core_get_pk_index(doc: dict, pk_field: str) -> Dict[Any, int]:
+    """Returns an O(1) {pk_value: row_index} map cached in-doc and globally by (path, ino, mtime, size, pk_field)."""
+    if not isinstance(doc, dict):
+        return {}
+    in_doc = doc.get("_bejson_pk_indexes")
+    if isinstance(in_doc, dict) and pk_field in in_doc:
+        return in_doc[pk_field]
+
+    source_sig = doc.get("_bejson_source_sig")
+    if source_sig is not None:
+        gkey = (*source_sig, pk_field)
+        with _PK_INDEX_CACHE_LOCK:
+            cached = _PK_INDEX_CACHE.get(gkey)
+            if cached is not None:
+                _PK_INDEX_CACHE.move_to_end(gkey)
+                idx_map = dict(cached)
+                doc.setdefault("_bejson_pk_indexes", {})[pk_field] = idx_map
+                return idx_map
+
+    col = bejson_core_get_field_index(doc, pk_field)
+    if col < 0:
+        return {}
+    idx_map: Dict[Any, int] = {}
+    for i, row in enumerate(doc.get("Values", [])):
+        if col < len(row):
+            val = row[col]
+            if val is not None and val not in idx_map:
+                idx_map[val] = i
+
+    if source_sig is not None:
+        gkey = (*source_sig, pk_field)
+        with _PK_INDEX_CACHE_LOCK:
+            _PK_INDEX_CACHE[gkey] = dict(idx_map)
+            _PK_INDEX_CACHE.move_to_end(gkey)
+            while len(_PK_INDEX_CACHE) > _PK_INDEX_CACHE_MAX:
+                _PK_INDEX_CACHE.popitem(last=False)
+
+    try:
+        doc.setdefault("_bejson_pk_indexes", {})[pk_field] = idx_map
+    except Exception:
+        pass
+    return idx_map
+
+def bejson_core_find_row_index_by_pk(doc: dict, pk_field: str, pk_value: Any) -> int:
+    """O(1) primary-key lookup returning row index or -1 if absent."""
+    return bejson_core_get_pk_index(doc, pk_field).get(pk_value, -1)
+
+def bejson_core_rows_as_dicts(doc: dict, offset: int = 0, limit: Optional[int] = None) -> list:
+    """Convert BEJSON Values rows into dicts using cached field map; supports windowed slicing."""
+    names = bejson_core_get_field_names(doc)
+    values = doc.get("Values", [])
+    if offset or limit is not None:
+        end = None if limit is None else (offset + limit)
+        values = values[offset:end]
+    return [dict(zip(names, row)) for row in values]

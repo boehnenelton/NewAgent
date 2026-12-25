@@ -28,6 +28,7 @@ CHANGELOG:
 from __future__ import annotations
 
 import logging
+from logging.handlers import RotatingFileHandler
 import subprocess
 import sys
 import threading
@@ -43,6 +44,7 @@ except ImportError:
     sys.exit("webagent.py needs Flask. Install it with:  python3 -m pip install flask")
 
 import lib_bejson_newagent_config as config_lib
+from lib_bejson_newagent_errors import mask_value
 import lib_bejson_newagent_context_bubble as bubble
 import lib_bejson_newagent_engine_rest as rest
 import lib_bejson_newagent_env as newagent_env
@@ -90,67 +92,10 @@ __version__ = VERSION
 webagent_logger = logging.getLogger(__name__)
 
 
-def copy_url_to_termux_clipboard(target_url: str) -> bool:
-    """Copy target URL to Termux clipboard via termux-clipboard-set if available."""
-    try:
-        clipboard_process = subprocess.run(
-            ["termux-clipboard-set"],
-            input=target_url,
-            text=True,
-            capture_output=True,
-            timeout=3,
-        )
-        return clipboard_process.returncode == 0
-    except Exception:
-        return False
-
-
-def dispatch_chrome_browser(target_url: str) -> bool:
-    """
-    Launch Google Chrome as mandatory primary browser via Android Activity Manager
-    per System Invariants, falling back to secondary URL openers.
-    """
-    copy_url_to_termux_clipboard(target_url)
-
-    # 1. Primary: Chrome via Activity Manager
-    try:
-        activity_manager_command = [
-            "am",
-            "start",
-            "-n",
-            "com.android.chrome/com.google.android.apps.chrome.Main",
-            "-d",
-            target_url,
-        ]
-        activity_process = subprocess.run(
-            activity_manager_command,
-            capture_output=True,
-            text=True,
-            timeout=5,
-        )
-        if activity_process.returncode == 0:
-            webagent_logger.info("[webagent] Dispatched Google Chrome via Android Activity Manager.")
-            return True
-    except Exception:
-        pass
-
-    # 2. Secondary fallback: Termux and Linux URL openers
-    for fallback_command_name in ("termux-open-url", "termux-open", "xdg-open"):
-        try:
-            fallback_process = subprocess.run(
-                [fallback_command_name, target_url],
-                capture_output=True,
-                text=True,
-                timeout=5,
-            )
-            if fallback_process.returncode == 0:
-                webagent_logger.info("[webagent] Dispatched browser via %s.", fallback_command_name)
-                return True
-        except Exception:
-            continue
-
-    webagent_logger.warning("[webagent] Could not auto-launch browser. Please open: %s", target_url)
-    return False
+from web_routes.platform_utils import (
+    copy_url_to_termux_clipboard,
+    dispatch_chrome_browser,
+)
 
 
 class WebAgentTerminal:
@@ -199,11 +144,29 @@ class WebAgentTerminal:
         self.web_token = config_lib.get_or_create_web_auth_token(
             CONFIG_PATH, self.config
         )
+        configured_level = getattr(
+            logging, str(self.config.get("log_level", "INFO")).upper(), logging.INFO
+        )
+        if not logging.getLogger().handlers:
+            LOGS_DIR.mkdir(parents=True, exist_ok=True)
+            logging.basicConfig(
+                level=configured_level,
+                format="%(asctime)s [%(name)s] %(levelname)s: %(message)s",
+                handlers=[
+                    logging.StreamHandler(sys.stderr),
+                    RotatingFileHandler(
+                        LOGS_DIR / "webagent.log",
+                        maxBytes=2 * 1024 * 1024,
+                        backupCount=3,
+                        encoding="utf-8",
+                    ),
+                ],
+            )
         webagent_logger.info(
-            "[webagent] Auth token ready. Listening on http://%s:%d/?token=%s",
+            "[webagent] Auth token ready (%s). Listening on http://%s:%d/",
+            mask_value(self.web_token),
             host,
             port,
-            self.web_token,
         )
 
         # Synchronize API keys from canonical environment sources and initialize registries

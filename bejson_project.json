@@ -4,10 +4,10 @@
   "Format_Creator": "Elton Boehnen",
   "Project_Name": "NewAgent",
   "Project_Version": "4.1.0",
-  "Package_Version": 145,
+  "Package_Version": 147,
   "Project_GUID": "GUID_PLACEHOLDER",
-  "Versioned_UUID": "a930575f-fafc-41ca-9c55-d1831fe72213",
-  "Project_Modified_Date": "2026-12-21T00:12:53Z",
+  "Versioned_UUID": "ebffc36d-2db2-460f-a9c1-68c4e54671d4",
+  "Project_Modified_Date": "2026-12-20T23:59:30Z",
   "Project_Description": "Ground-up entirely new async agent terminal client with dual REST and Interactions engines.",
   "Schema_Version": "1.7.0",
   "Records_Type": [
@@ -367,6 +367,16 @@
       "v4.1.0 pkg145",
       "2026-12-21T00:12:53Z",
       "Trigger deduplication, regression tests, and promotion to NewAgent: (1) config/triggers.bejson: removed 28 redundant/noisy local-pointer rows already handled by semantic_triggers.bejson (107 -> 79 rows; all kb://, skill://, repo://, http(s):// entries preserved). (2) tests/test_semantic_triggers.py: added 4 permanent regression tests (word-boundary matching, cross-domain non-blocking, deferred cooldown on exhausted budget, untruncated awareness table under 4500 budget). (3) tests/test_keyword_skills_and_url_fetching.py: updated triggers.bejson row-count assertion >= 80 -> >= 70. (4) Promoted verified PKG 144+145 files from NewAgent_Clone to NewAgent."
+    ],
+    [
+      "v4.1.0 pkg146",
+      "2026-12-20T22:38:00Z",
+      "v4.1.0 pkg146 | Synced byte-identical hardened lib_bejson_Core_bejson_validator.py (v2.3.0) from libraries_104 PKG 27 (strict closed-set 6-type enforcement, 104a primitives-only, finite number checks, 104db null-padding & Record_Type_Parent checks). Stabilized NewAgent config & resume persistence: blanked live web_auth_token in config/config.json, removed stale non-BEJSON config/session_resume.json, and upgraded lib_bejson_newagent_session.py save_resume_session/save_native_resume to write valid BEJSON 104/104a schemas with backward-compatible legacy JSON read fallback. Verified 17/17 config/ files + 12/12 other BEJSON files VALID, config_manager.py --validate 3/3 VALID_104A, py_compile 43/43 clean, and TestShippedHygiene 5/5 PASSED."
+    ],
+    [
+      "v4.1.0 pkg147",
+      "2026-12-20T23:59:30Z",
+      "v4.1.0 pkg147 | Red-team audit remediation: synced byte-identical hardened lib_bejson_Core_bejson_validator.py (v2.3.1) from libraries_104 PKG 28; (RT-06) closed schema-corruption bypasses in lib_bejson_newagent_actions.py by enforcing closed 6-type/104a checks and candidate pre-write validate_bejson gates (with stale _bejson_field_map stripping) on do_bejson_add_field, do_bejson_delete_field (also blocking deletion of last remaining field), do_bejson_create_record, and do_bejson_set_value; (RT-07) added pre-write validate_bejson gates to save_resume_session and save_native_resume in lib_bejson_newagent_session.py. Verified 24/24 Python+NewAgent red-team assertions, 17/17 config/ files VALID, and config_manager.py --validate 3/3 VALID_104A."
     ]
   ],
   "Status": "Active",

@@ -155,6 +155,7 @@ Examples:
     parser.add_argument("-m", "--model", help="Override target model (e.g. gemini-3.6-flash, gemini-3.1-pro).")
     parser.add_argument("-s", "--system", default="", help="Custom system instruction for this turn.")
     parser.add_argument("-x", "--execute", action="store_true", help="Execute XML tool actions returned by REST engine automatically.")
+    parser.add_argument("--log-level", default=None, help="Override log level (DEBUG, INFO, WARNING, ERROR)")
     parser.add_argument("--json", action="store_true", help="Output result as JSON containing text, usage, engine, and model.")
     parser.add_argument("--no-context", action="store_true", help="Skip prepending Context/CLIAgent_Persistent_Policy.md -- send only --system (or nothing) as the system instruction.")
     parser.add_argument("--version", action="version", version=f"cliagent {VERSION}")
@@ -217,7 +218,8 @@ async def run_cliagent():
             system_instruction = build_cli_system_instruction(base_policy, args.system)
 
     # Disable verbosity for clean output unless debug logging is set
-    logging.basicConfig(level=logging.ERROR, format="%(levelname)s: %(message)s")
+    cli_log_level = getattr(logging, str(getattr(args, "log_level", None) or config.get("log_level", "WARNING")).upper(), logging.WARNING)
+    logging.basicConfig(level=cli_log_level, format="%(asctime)s [%(name)s] %(levelname)s: %(message)s")
 
     cwd = str(Path.cwd())
     exec_results = []

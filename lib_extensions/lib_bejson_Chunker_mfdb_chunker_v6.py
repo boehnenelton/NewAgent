@@ -1,15 +1,14 @@
-# Domains: [global, python, data_bejson, libraries_105]
 """
 Library:         lib_bejson_Chunker_mfdb_chunker_v6.py
 Family:          Chunker
 Module Purpose:  Implements runtime functionality and logic for lib_bejson_Chunker_mfdb_chunker_v6.py.
 Architecture:    MFDB provides multi-file database federation coordinating a 104a central manifest (104a.mfdb.bejson) with dense 104 entity tables, supporting atomic transaction locks and cross-disk relational foreign keys.
-Version:         2.0.4
+Version:         2.0.5
 Release_Version: 300
-Date:            2026-09-14
+Date:            2026-11-12
 Author:          Elton Boehnen · boehnenelton2024@gmail.com · boehnenelton2024.pages.dev · github.com/boehnenelton
 Format_Creator:  Elton Boehnen
-RELATIONAL_ID:   e9ad45fb-d726-4cda-9bf1-418d66471408
+RELATIONAL_ID:   316ce0ec-e6c2-4091-84f8-b353db21a5fd
 """
 
 #!/usr/bin/env python3
@@ -878,7 +877,9 @@ def do_import(manifest_path_arg: str, zip_path_arg: str,
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             with zipfile.ZipFile(str(zip_path), "r") as zf:
-                zf.extractall(str(tmp_path))
+                # Hardening (audit 2026-11-12): route through safe_extract_zip() so a crafted
+                # archive cannot write outside tmp_path (zip-slip). The ExpCMS copy already had this fix (LIB-CH-H2).
+                safe_extract_zip(zf, tmp_path)
 
             imp_manifest_path = tmp_path / "104a.mfdb.bejson"
             if not imp_manifest_path.exists():

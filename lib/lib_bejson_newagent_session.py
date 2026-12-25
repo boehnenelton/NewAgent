@@ -635,16 +635,43 @@ class SessionLogger:
                 )
             self._regenerate_human_log(rows)
 
+_RESUME_SESSION_FIELDS = [
+    {"name": "saved_at", "type": "number"},
+    {"name": "history", "type": "array"},
+]
+
+_NATIVE_RESUME_FIELDS = [
+    {"name": "saved_at", "type": "number"},
+    {"name": "interaction_id", "type": "string"},
+    {"name": "recap", "type": "string"},
+]
+
 def save_resume_session(resume_path: Path, history: list[dict]) -> None:
-    data = {"saved_at": time.time(), "history": history}
-    _atomic_write(resume_path, data)
+    doc = {
+        "Format": "BEJSON",
+        "Format_Version": "104",
+        "Format_Creator": "Elton Boehnen",
+        "Records_Type": ["SessionResume"],
+        "Fields": list(_RESUME_SESSION_FIELDS),
+        "Values": [[float(time.time()), list(history)]],
+    }
+    vres = validate_bejson(doc, is_file=False)
+    if not vres.valid:
+        raise ValueError(f"Refused to write invalid SessionResume BEJSON: {vres.errors}")
+    _atomic_write(resume_path, doc)
 
 def load_resume_session(resume_path: Path) -> Optional[list[dict]]:
     if not resume_path.exists():
         return None
     try:
         raw = json.loads(resume_path.read_text("utf-8"))
-        return raw.get("history")
+        if isinstance(raw, dict) and raw.get("Format") == "BEJSON":
+            fmap = bejson_core_get_field_map(raw)
+            rows = raw.get("Values", [])
+            if rows and "history" in fmap and len(rows[0]) > fmap["history"]:
+                return rows[0][fmap["history"]]
+            return None
+        return raw.get("history") if isinstance(raw, dict) else None
     except Exception:
         return None
 
@@ -652,18 +679,33 @@ def clear_resume_session(resume_path: Path) -> None:
     resume_path.unlink(missing_ok=True)
 
 def save_native_resume(resume_path: Path, interaction_id: str, recap: str) -> None:
-    data = {
-        "saved_at": time.time(),
-        "interaction_id": interaction_id,
-        "recap": recap,
-    }
-    _atomic_write(resume_path, data)
+    doc = bejson_core_create_104a(
+        "NativeSessionResume",
+        list(_NATIVE_RESUME_FIELDS),
+        [[float(time.time()), str(interaction_id), str(recap)]],
+    )
+    vres = validate_bejson(doc, is_file=False)
+    if not vres.valid:
+        raise ValueError(f"Refused to write invalid NativeSessionResume BEJSON: {vres.errors}")
+    _atomic_write(resume_path, doc)
 
 def load_native_resume(resume_path: Path) -> Optional[dict]:
     if not resume_path.exists():
         return None
     try:
-        return json.loads(resume_path.read_text("utf-8"))
+        raw = json.loads(resume_path.read_text("utf-8"))
+        if isinstance(raw, dict) and raw.get("Format") == "BEJSON":
+            fmap = bejson_core_get_field_map(raw)
+            rows = raw.get("Values", [])
+            if not rows:
+                return None
+            r0 = rows[0]
+            return {
+                "saved_at": r0[fmap["saved_at"]] if "saved_at" in fmap and len(r0) > fmap["saved_at"] else 0.0,
+                "interaction_id": r0[fmap["interaction_id"]] if "interaction_id" in fmap and len(r0) > fmap["interaction_id"] else "",
+                "recap": r0[fmap["recap"]] if "recap" in fmap and len(r0) > fmap["recap"] else "",
+            }
+        return raw if isinstance(raw, dict) else None
     except Exception:
         return None
 

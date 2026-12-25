@@ -599,8 +599,8 @@ class InteractionsPrompter:
             err = parsed.get("error", {})
             if isinstance(err, dict):
                 return str(err.get("code", "")), str(err.get("message", ""))
-        except (json.JSONDecodeError, AttributeError):
-            pass
+        except (json.JSONDecodeError, AttributeError) as parse_exc:
+            logger.debug("[Engine_Interactions] Error body not JSON (%s); using raw snippet", parse_exc)
         return "", body_txt[:300] if body_txt else ""
 
     async def _execute_tool(

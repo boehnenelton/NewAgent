@@ -7,12 +7,12 @@ Format_Scope:    None (not a format module)
 Glossary:        BEJSON 104, 104a and 104db are the three file formats (Format_Version). 104db = ONE file holding 2+ entity types
                  (Record_Type_Parent discriminator, null-padding). MFDB is NOT a format and NOT 104db: it is a layer made of one 104a manifest
                  (104a.mfdb.bejson) plus dense 104 entity files linked by Parent_Hierarchy. MFDB-132 = an MFDB packed into one Chunked-104a document.
-Version:         2.3.0
+Version:         2.3.1
 Release_Version: 300
-Date:            2026-10-13
+Date:            2026-11-12
 Author:          Elton Boehnen · boehnenelton2024@gmail.com · boehnenelton2024.pages.dev · github.com/boehnenelton
 Format_Creator:  Elton Boehnen
-RELATIONAL_ID:   6e2a8c47-1b93-4d05-a7f8-3c9d51e0b624
+RELATIONAL_ID:   e00e23af-3619-4c5c-8432-a1c23fc6cdbf
 
 Changelog:
   2.3.0 (2026-10-13) - ADDITIVE. New source_env_fill(): non-overwriting, once-per-process
@@ -31,14 +31,45 @@ from pathlib import Path
 
 logger = logging.getLogger("lib_bejson_Core_bejson_env")
 
-VERSION = "2.3.0"
+VERSION = "2.3.1"
+
+
+# Applies literal-only assignments from legacy .py env text to os.environ without executing any code.
+def _apply_literal_py_env(source_text: str) -> int:
+    """Parses source_text with ast and applies top-level ``NAME = <literal>`` and
+    ``os.environ["NAME"] = <literal>`` assignments (str/int/float/bool) to os.environ.
+    Anything else (calls, imports, expressions) is ignored, never executed. Returns the applied count."""
+    import ast
+    applied = 0
+    for node in ast.parse(source_text).body:
+        if not (isinstance(node, ast.Assign) and len(node.targets) == 1):
+            continue
+        target = node.targets[0]
+        env_name = None
+        if isinstance(target, ast.Name):
+            env_name = target.id
+        elif (isinstance(target, ast.Subscript) and isinstance(target.value, ast.Attribute)
+              and target.value.attr == "environ" and isinstance(target.slice, ast.Constant)
+              and isinstance(target.slice.value, str)):
+            env_name = target.slice.value
+        if not env_name:
+            continue
+        try:
+            env_val = ast.literal_eval(node.value)
+        except ValueError:
+            continue
+        if isinstance(env_val, (str, int, float, bool)) and str(env_val).strip():
+            os.environ[env_name] = str(env_val).strip()
+            applied += 1
+    return applied
 
 
 # Applies one env file to the process environment. .json files are read as BEJSON 104a (Values rows -> os.environ); other files as KEY=VALUE lines.
 def _load_env_file(p: Path) -> bool:
     """Applies one env file's contents to the process environment.
     .json files are parsed as BEJSON 104a (Values rows -> os.environ);
-    .py files are exec()'d as before. Returns False on any failure."""
+    .py files are parsed with ast and only literal top-level assignments (NAME = "x" or os.environ["NAME"] = "x")
+    are applied -- no code from the file is ever executed (audit hardening 2026-11-12). Returns False on any failure."""
     try:
         if p.suffix == ".json":
             import json
@@ -49,7 +80,7 @@ def _load_env_file(p: Path) -> bool:
                     if var_name and var_val:
                         os.environ[var_name] = var_val
         else:
-            exec(p.read_text(encoding="utf-8"), globals())
+            _apply_literal_py_env(p.read_text(encoding="utf-8"))
         return True
     except Exception:
         return False

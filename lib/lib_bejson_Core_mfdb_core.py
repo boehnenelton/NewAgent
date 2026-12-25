@@ -12,7 +12,7 @@ Release_Version: 300
 Date:            2026-10-17
 Author:          Elton Boehnen · boehnenelton2024@gmail.com · boehnenelton2024.pages.dev · github.com/boehnenelton
 Format_Creator:  Elton Boehnen
-RELATIONAL_ID:   4f8b2d19-6c3a-4e7f-9b5d-1a2c8e4f7b31
+RELATIONAL_ID:   30c2f002-5fb4-41c3-9b19-ac73610c4795
 """
 
 # Dynamic recovery and self-healing: deep_verify findings are healed one finding at a time.
@@ -45,6 +45,9 @@ from lib_bejson_Core_bejson_core import (
     bejson_core_filter_rows,
     bejson_core_sort_by_field,
     bejson_core_get_field_index,
+    bejson_core_get_field_map,
+    bejson_core_find_row_index_by_pk,
+    bejson_core_rows_as_dicts,
 )
 from lib_bejson_Core_mfdb_validator import (
     MFDBValidationError,
@@ -174,18 +177,17 @@ def _write_checked(doc: dict, path: str, label: str = "file") -> None:
 def _update_manifest_record_count(
     manifest_path: str, entity_name: str, count: int
 ) -> None:
-    """Write a corrected record_count into the manifest for one entity."""
-    doc        = _load_json(manifest_path)
-    fn_list    = [f["name"] for f in doc["Fields"]]
-    if "record_count" not in fn_list or "entity_name" not in fn_list:
-        return
-    rc_idx = fn_list.index("record_count")
-    en_idx = fn_list.index("entity_name")
-    for row in doc["Values"]:
-        if row[en_idx] == entity_name:
-            row[rc_idx] = count
-            break
-    _write_manifest_doc(doc, manifest_path)
+    """Write a corrected record_count into the manifest for one entity (locked + O(1) field/PK cache)."""
+    with ResilientPIDLock(manifest_path, timeout_seconds=10):
+        doc = _load_json(manifest_path)
+        fmap = bejson_core_get_field_map(doc)
+        rc_idx = fmap.get("record_count")
+        if rc_idx is None or "entity_name" not in fmap:
+            return
+        row_idx = bejson_core_find_row_index_by_pk(doc, "entity_name", entity_name)
+        if row_idx >= 0:
+            doc["Values"][row_idx][rc_idx] = count
+        _write_manifest_doc(doc, manifest_path)
 
 # SHA-256 of a file, used for archive integrity checks (corruption detection, not a signature).
 def _calculate_file_hash(file_path: str) -> str:
@@ -1575,3 +1577,96 @@ def mfdb_core_detect_schema_drift(manifest_path: str) -> Dict[str, Dict[str, Any
             pass
 
     return report
+
+# ---------------------------------------------------------------------------
+# Atomic Primary-Key Addressed CRUD & Windowed Pagination (Additive v2.3.6)
+# ---------------------------------------------------------------------------
+def mfdb_core_get_entity_record_by_pk(
+    manifest_path: str,
+    entity_name:   str,
+    pk_field:      str,
+    pk_value:      Any,
+) -> Optional[dict]:
+    """O(1) cached primary-key single-record lookup without materializing the full table."""
+    doc = _load_entity_doc(manifest_path, entity_name)
+    if not isinstance(doc, dict):
+        return None
+    idx = bejson_core_find_row_index_by_pk(doc, pk_field, pk_value)
+    if idx < 0:
+        return None
+    rows = bejson_core_rows_as_dicts(doc, offset=idx, limit=1)
+    return rows[0] if rows else None
+
+def mfdb_core_load_entity_window(
+    manifest_path: str,
+    entity_name:   str,
+    offset:        int = 0,
+    limit:         Optional[int] = None,
+) -> tuple[List[dict], int]:
+    """Windowed entity read using global field-map cache; returns (page_rows, total_count)."""
+    doc = _load_entity_doc(manifest_path, entity_name)
+    if not isinstance(doc, dict):
+        return [], 0
+    total = len(doc.get("Values", []))
+    return bejson_core_rows_as_dicts(doc, offset=offset, limit=limit), total
+
+def mfdb_core_remove_entity_record_by_pk(
+    manifest_path: str,
+    entity_name:   str,
+    pk_field:      str,
+    pk_value:      Any,
+    sync_count:    bool = True,
+) -> bool:
+    """Atomically locate and remove a record by primary key inside ResilientPIDLock."""
+    entity_path = _get_entity_path(manifest_path, entity_name)
+    removed = False
+    new_count = 0
+    with ResilientPIDLock(entity_path, timeout_seconds=10):
+        doc = _load_entity_doc(manifest_path, entity_name)
+        if not isinstance(doc, dict):
+            raise BEJSONCoreError(f"Malformed entity doc for {entity_name}")
+        idx = bejson_core_find_row_index_by_pk(doc, pk_field, pk_value)
+        if idx >= 0:
+            if not bejson_core_remove_record(doc, idx):
+                raise BEJSONCoreError(f"Failed to remove record {pk_field}={pk_value} from {entity_name}")
+            _write_entity_doc(doc, entity_path)
+            removed = True
+            new_count = len(doc.get("Values", []))
+    if removed and sync_count:
+        _update_manifest_record_count(manifest_path, entity_name, new_count)
+    return removed
+
+def mfdb_core_update_entity_record_bulk_by_pk(
+    manifest_path: str,
+    entity_name:   str,
+    pk_field:      str,
+    pk_value:      Any,
+    updates:       Dict[str, Any],
+) -> bool:
+    """Atomically locate and update multiple fields by primary key inside ResilientPIDLock."""
+    entity_path = _get_entity_path(manifest_path, entity_name)
+    with ResilientPIDLock(entity_path, timeout_seconds=10):
+        doc = _load_entity_doc(manifest_path, entity_name)
+        if not isinstance(doc, dict):
+            raise BEJSONCoreError(f"Malformed entity doc for {entity_name}")
+        idx = bejson_core_find_row_index_by_pk(doc, pk_field, pk_value)
+        if idx < 0:
+            return False
+        for field_name, new_value in updates.items():
+            if not bejson_core_update_field(doc, idx, field_name, new_value):
+                raise BEJSONCoreError(f"Failed to update field '{field_name}' in {entity_name}")
+        _write_entity_doc(doc, entity_path)
+    return True
+
+def mfdb_core_update_entity_record_by_pk(
+    manifest_path: str,
+    entity_name:   str,
+    pk_field:      str,
+    pk_value:      Any,
+    field_name:    str,
+    new_value:     Any,
+) -> bool:
+    """Atomically locate and update one field by primary key inside ResilientPIDLock."""
+    return mfdb_core_update_entity_record_bulk_by_pk(
+        manifest_path, entity_name, pk_field, pk_value, {field_name: new_value}
+    )

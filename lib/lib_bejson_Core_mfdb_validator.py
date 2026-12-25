@@ -15,7 +15,7 @@ Changelog:
   2.3.1 - 2026-10-30: Parity with libraries_105 2.4.1: optional Network_Role validated (code 30); [37] on missing manifest; path-escape error carries [33]; absolute paths escape the root.
 Author:          Elton Boehnen · boehnenelton2024@gmail.com · boehnenelton2024.pages.dev · github.com/boehnenelton
 Format_Creator:  Elton Boehnen
-RELATIONAL_ID:   c5ca238e-33a6-4efd-8691-b58668df72fe
+RELATIONAL_ID:   3256d37d-63a4-4148-a20b-a2c9c20a260a
 """
 
 import json
@@ -25,6 +25,7 @@ from dataclasses import dataclass, field as dc_field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 
+from lib_bejson_Core_bejson_core import bejson_core_load_file, bejson_core_rows_as_dicts
 from lib_bejson_Core_bejson_validator import (
     BEJSONValidationError,
     validate_bejson,
@@ -89,6 +90,9 @@ class MFDBValidationResult:
 def _load_json(path: str) -> dict:
     p = Path(path)
     if p.is_file() and not path.lower().endswith(".zip"):
+        doc = bejson_core_load_file(str(p))
+        if doc is not None:
+            return doc
         return json.loads(p.read_text(encoding="utf-8"))
     if path.lower().endswith(".zip") and p.is_file():
         with zipfile.ZipFile(path, "r") as z:
@@ -97,10 +101,9 @@ def _load_json(path: str) -> dict:
             raise FileNotFoundError(f"104a.mfdb.bejson not found in archive: {path}")
     return json.loads(p.read_text(encoding="utf-8"))
 
-# Turns a BEJSON document's Values into a list of {field_name: value} dicts using Fields.
+# Turns a BEJSON document's Values into a list of {field_name: value} dicts using cached field map.
 def _rows_as_dicts(doc: dict) -> list[dict]:
-    names = [f["name"] for f in doc["Fields"]]
-    return [dict(zip(names, row)) for row in doc["Values"]]
+    return bejson_core_rows_as_dicts(doc)
 
 # Resolves an entity file_path (relative to the manifest) against the manifest's directory or archive path.
 def _resolve_entity_path(manifest_path: str, file_path_rel: str) -> str:
